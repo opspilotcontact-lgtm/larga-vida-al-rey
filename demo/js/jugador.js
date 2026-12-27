@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { son, ruido, pitido } from './sonido.js';
 import { Pelea } from './pelea.js';
+import { dif } from './partida.js';
 const V3 = THREE.Vector3, C = THREE.MathUtils.clamp, rnd = (a, b) => a + Math.random() * (b - a), am = (a, b, k, dt) => THREE.MathUtils.damp(a, b, k, dt), ss = (a, b, x) => { x = C((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const ARMA = { cargador: 12, danio: 25, cadencia: .16, recarga: 2.05 };
 
@@ -32,7 +33,7 @@ export class Jugador {
   raton(dx, dy) { if (!this.vivo) return; const k = .0021 * this.sens * (1 - .45 * this.ads); this.yaw -= dx * k; this.pitch = C(this.pitch - dy * k, -1.45, 1.45); this.mv.vx -= dx * .0009; this.mv.vy += dy * .0009; }
   /** q = { R, n }: qué robot y con qué, si es un golpe que se puede parar. Devuelve lo que ha dolido */
   herir(d, dir, q = null) {
-    if (!this.vivo) return 0; if (this.tInv > 0) { if (!this.fino) { this.fino = true; this.alEsquivar?.(q?.R); } return 0; } d = this.pelea.para(d, dir, q); if (d <= 0) return 0; if (this.pelea.bloqueo.on && q?.R) { this.hp = Math.max(1, this.hp - d); this.tHerida = Math.min(this.tHerida, .5); return d; }
+    if (!this.vivo) return 0; if (this.tInv > 0) { if (!this.fino) { this.fino = true; this.alEsquivar?.(q?.R); } return 0; } d = this.pelea.para(d, dir, q) * dif().dano; if (d <= 0) return 0; if (this.pelea.bloqueo.on && q?.R) { this.hp = Math.max(1, this.hp - d); this.tHerida = Math.min(this.tHerida, .5); return d; }
     this.hp -= d; this.tHerida = 0; this.temblor(.35 + d * .016); this.v.addScaledVector(dir, 1.6 + d * .07); this.cr.vp += 2; this.cr.vy += rnd(-3, 3); this.entrada.temblar(.4 + d * .025, .5, 140 + d * 6); son('punch2', { v: Math.min(1, .5 + d * .025) }); if (this.hp <= 0) { this.hp = 0; this.vivo = false; this.tMuerte = 0; son('retumbo', { v: .8 }); this.alCaer?.(); } return d;
   }
   curar(n) { this.hp = Math.min(100, this.hp + n); this.tHerida = 9; }
@@ -70,6 +71,6 @@ export class Jugador {
       ev(1, () => { son('metal2', { v: .3, r: 1.9 }); }); if (r > .43 && this.fuera !== 1) { this.fuera = 1; const q = N.cargador.clone(true); N.cargador.parent.add(q); q.position.copy(N.cargador.position); this.F.caer(q, new V3(0, -1.2, 0).add(this.v), new V3(rnd(-4, 4), 0, rnd(-4, 4)), .03); } ev(2, () => { son('golpeSeco', { v: .5, r: 1.9 }); son('metal1', { v: .28, r: 2 }); { const n = Math.min(ARMA.cargador - this.balas, this.reserva); this.balas += n; this.reserva -= n; } this.pintaLed(); }); if (this.vacia) { be = r < .74 ? 1 : 1 - ss(.74, .77, r); ev(3, () => { son('recoger', { v: .5, r: 1.7 }); m.vz += .4; }); } ev(4, () => son('desenvainar', { v: .15, r: 1.2 })); if (r >= 1) { this.rec = -1; this.fuera = 0; } }
     N.cerrojo.position.copy(this.pB); N.cerrojo.position.z += .052 * be; N.gatillo.rotation.x = this.tir > ARMA.cadencia - .1 ? -.28 : 0; this.rig.position.set(x, y, z); this.rig.rotation.set(rx, ry, rz); this.lente.material.uniforms.f.value = .35 + .65 * A;
     if (this.tf > 0 && (this.tf -= dt) <= 0) this.fg.visible = false; this.L.fogon.intensity = am(this.L.fogon.intensity, 0, 34, dt);
-    this.tHerida += dt; if (this.vivo && this.tHerida > 5) this.hp = Math.min(Math.max(25, Math.ceil(this.hp / 25) * 25), this.hp + 14 * dt);      // solo se cierra el cuarto que tengas abierto
+    this.tHerida += dt; if (this.vivo && this.tHerida > 5 / dif().cura) this.hp = Math.min(Math.max(25, Math.ceil(this.hp / 25) * 25), this.hp + 14 * dif().cura * dt);      // solo se cierra el cuarto que tengas abierto
   }
 }

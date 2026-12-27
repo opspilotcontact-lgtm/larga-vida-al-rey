@@ -39,5 +39,7 @@ table{border-collapse:collapse;margin:1.1rem 0 .7rem;font-size:.9rem}th,td{text-
   <div class="op"><label><input id="red" type="checkbox"> Menos movimiento</label><label><input id="asis" type="checkbox"> Saltos asistidos</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label><input type="radio" name="calidad" value="ultra"> Ultra</label><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label></div>
 </div></main>
 <script type="module">const { pagina } = await import('./js/partida.js'); pagina(); await window.PARTIDA?.paso?.arranca; import('./js/espacio_main.js');</script>
+<script type="module" src="js/inventario.js"></script>
+<script type="module" src="js/doblaje.js"></script>
 </body>
 </html>

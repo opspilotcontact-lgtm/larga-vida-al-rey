@@ -16,6 +16,7 @@ import { Jugador } from './jugador.js';
 import { Entrada } from './entrada.js';
 import { crearAmbiente } from './ambiente.js';
 import * as SO from './sonido.js';
+import { inventario } from './inventario.js';
 import * as carguero from './lugar_carguero.js';
 import * as calle from './lugar_calle.js';
 import * as corona from './lugar_corona.js';
@@ -130,7 +131,7 @@ async function empezar() {
 
   let alto = 0, t = 0, prev = performance.now(), n = 0, acc = 0, expo = null, linOn = false; const st = $('#datos'), pc = new V3(), dir = new V3(), arr = new V3(), s1 = { rgb: new V3(), dir: new V3(), lum: 0 }; if (Q.has('stats')) st.hidden = false; renderer.info.autoReset = false;
   const cuadro = (dt, simular = true) => {
-    const real = dt; if (PE && simular) dt = PE.tiempo(dt); t += dt; luz.u.uT.value = t; E.modo = PE ? J.pelea.modo : 'arma'; E.leer(G.mando); if (E.nuevo.pausa || !simular && !G.vista && E.tipo !== 'teclado' && E.nuevo.usar) { const on = !G.jugando; if (on) sonar(); else document.exitPointerLock?.(); jugar(on); simular = on; } if (!con) for (const k of ['disparar', 'apuntar', 'cambiar', 'izq', 'der', 'recargar', 'esquivar']) E.nuevo[k] = E.mano[k] = false;
+    if (inventario.frena()) return; const real = dt; if (PE && simular) dt = PE.tiempo(dt); t += dt; luz.u.uT.value = t; E.modo = PE ? J.pelea.modo : 'arma'; E.leer(G.mando); if (E.nuevo.pausa || !simular && !G.vista && E.tipo !== 'teclado' && E.nuevo.usar) { const on = !G.jugando; if (on) sonar(); else document.exitPointerLock?.(); jugar(on); simular = on; } if (!con) for (const k of ['disparar', 'apuntar', 'cambiar', 'izq', 'der', 'recargar', 'esquivar']) E.nuevo[k] = E.mano[k] = false;
     if (E.nuevo.tirar && simular && !(PE && J.pelea.lanzar())) { linOn = !linOn; SO.son('recoger', { v: .3, r: 2.2 }); } lin.intensity = amor(lin.intensity, linOn ? 30 : 0, 30, dt);
     if (simular && !G.vista) { J.paso(dt, t); if (propio.pisar) cam.position.y += alto = amor(alto, propio.pisar(J.pos.x, J.pos.z), 12, dt); J.rig.visible &&= con; for (const l of [J.pelea.lado.izq, J.pelea.lado.der]) { l.eb.visible &&= con; l.ec.visible = con; } GE?.rozar(J.pos, Math.hypot(J.v.x, J.v.z), dt); } else if (G.vista) mira(ej(G.vista.de), ej(G.vista.a), G.vista.lente); else { const i = PROPIO.menu; mira([i.de[0] + Math.sin(t * .11) * .25, i.de[1], i.de[2]], i.a, i.lente); J.rig.visible = false; for (const l of [J.pelea.lado.izq, J.pelea.lado.der]) l.eb.visible = l.ec.visible = false; }
     if (PROPIO.sombraViva) candiles();

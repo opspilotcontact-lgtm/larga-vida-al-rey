@@ -5,9 +5,9 @@ const pulsa = (i, on) => { const b = G.buttons[i]; b.pressed = b.touched = on; b
 const espacio = /espacio\.html/.test(location.pathname), paseo = /[?&]lugar=/.test(location.search) && !/[?&]pelea=/.test(location.search);      // con pelea, los botones de arma y manos
 // [letrero, botón del mando, sitio, tamaño, «gira» si arrastrando desde él también se mira, «fijo» si alterna, «hoja» solo donde hay explora.js]
 const JUEGOS = {
-  arma: [['Tiro', 7, 'r1', 'g', 'gira'], ['Mira', 6, 'r2', '', 'fijo'], ['Usar', 0, 'r3'], ['Cargar', 2, 'r4'], ['Esquivar', 1, 'r5'], ['Puños', 3, 'r6'], ['Agachar', 11, 'l1'], ['Hoja', 13, 'l2', '', 'hoja'], ['Luz', 12, 'l3', '', 'hoja']],
-  manos: [['Der.', 5, 'r1', 'g', 'gira'], ['Izq.', 4, 'r2', 'g', 'gira'], ['Usar', 0, 'r3'], ['Lanzar', 12, 'r4'], ['Esquivar', 1, 'r5'], ['Arma', 3, 'r6'], ['Agachar', 11, 'l1'], ['Hoja', 13, 'l2', '', 'hoja']],
-  paseo: [['Usar', 0, 'r1', 'g'], ['Linterna', 12, 'r2'], ['Agachar', 11, 'l1'], ['Hoja', 13, 'l2', '', 'hoja']],
+  arma: [['Tiro', 7, 'r1', 'g', 'gira'], ['Mira', 6, 'r2', '', 'fijo'], ['Usar', 0, 'r3'], ['Cargar', 2, 'r4'], ['Esquivar', 1, 'r5'], ['Puños', 3, 'r6'], ['Agachar', 11, 'l1'], ['Luz', 12, 'l3', '', 'hoja']],
+  manos: [['Der.', 5, 'r1', 'g', 'gira'], ['Izq.', 4, 'r2', 'g', 'gira'], ['Usar', 0, 'r3'], ['Lanzar', 12, 'r4'], ['Esquivar', 1, 'r5'], ['Arma', 3, 'r6'], ['Agachar', 11, 'l1']],
+  paseo: [['Usar', 0, 'r1', 'g'], ['Linterna', 12, 'r2'], ['Agachar', 11, 'l1']],
   bucle: [['Tiro', 7, 'r1', 'g', 'gira'], ['Mira', 6, 'r2', '', 'fijo'], ['Bajar', 0, 'r3']],
   espacio: [['Saltar', 1, 'r1', 'g', 'gira'], ['Cuerda', 7, 'r2', 'g', 'gira'], ['Usar', 0, 'r3'], ['Coger', 5, 'r4', '', 'gira'], ['Dar cuerda', 6, 'r5'], ['Aire', 2, 'r6'], ['Disparar', 3, 'l1'], ['Tirar', 12, 'l2'], ['Soltar', 11, 'l3']]
 };

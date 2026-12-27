@@ -86,7 +86,9 @@ export function crear(ctx) {
       cam.getWorldPosition(polvo.material.uniforms.c.value); polvo.material.uniforms.t.value = t; luz.en(polvo.material.uniforms.c.value, aire); polvo.material.uniforms.col.value.copy(aire.rgb).multiplyScalar(1.1);
     }
   };
-  X.pegar(yo); const casa = sitios.find(q => q.n === 'puerta de Sarah')?.p || new V3(9, 1.2, 6.4); let llamo = false;      // sin partida delante, llamar también contesta
-  X.meta(() => { if (llamo || Math.abs(J.pos.x - casa.x) > 1.1 || casa.z - J.pos.z > 1.9 || Math.cos(J.yaw) > -.4) return null; if (E.nuevo.usar) { llamo = true; for (const en of [0, .24]) ctx.SO.son('golpeSeco', { v: .6, r: 1.25, en }); aviso('Has llamado', 3); } return { texto: 'Llamar' }; });
+  X.pegar(yo); const casa = sitios.find(q => q.n === 'puerta de Sarah')?.p || new V3(9, 1.2, 6.4); let llamo = false;
+  // la puerta no contesta a quien llega con las manos vacías: el «Llamar» de la partida (o el de aquí) no corre hasta que esté hecho lo que falta
+  { const d = Object.getOwnPropertyDescriptor(yo, 'accion'), enPuerta = () => Math.abs(J.pos.x - casa.x) <= 1.1 && casa.z - J.pos.z <= 1.9 && Math.cos(J.yaw) <= -.4; Object.defineProperty(yo, 'accion', { configurable: true, enumerable: true, get: d.get, set: f => d.set(() => { const l = X.faltan(); if (!l.length) { const r = f(); if (r && E.nuevo.usar) X.fin = true; return r; } if (!enPuerta()) return null; if (E.nuevo.usar) { for (const en of [0, .24]) ctx.SO.son('golpeSeco', { v: .6, r: 1.25, en }); X.calla(); X.dice(['No contesta nadie.', `Falta: ${l.join(' · ').toLowerCase()}.`]); } return { texto: 'Llamar' }; }) }); }      // sin partida delante, llamar también contesta
+  yo.accion = () => { if (llamo || Math.abs(J.pos.x - casa.x) > 1.1 || casa.z - J.pos.z > 1.9 || Math.cos(J.yaw) > -.4) return null; if (E.nuevo.usar) { llamo = true; for (const en of [0, .24]) ctx.SO.son('golpeSeco', { v: .6, r: 1.25, en }); aviso('Has llamado', 3); } return { texto: 'Llamar' }; };
   return yo;
 }

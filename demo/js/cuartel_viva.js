@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const PAPEL = 0xcfc6b0, VERDE = 0x3d4433, MADERA = 0x5d4630;
 
-export function vivir({ X, scene, salas, vestir, mov }) {
+export function vivir({ X, scene, salas, vestir, mov, oye, J }) {
   const mats = {}, mat = (c, s) => mats[c + s] ||= (() => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: .85 }); vestir(m, 'aire', { sala: salas.find(q => q.n === s), clave: 'viva' }); return m; })();
   const caja = (w, h, d, c, s, x, y, z, en = scene, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, s)); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; en.add(m); return m; };
   /** caja con tapa: al abrirla se queda abierta. (x, y, z) es su base */
@@ -18,10 +18,12 @@ export function vivir({ X, scene, salas, vestir, mov }) {
     registra('v_caldera', [-9.5, .55, 9.05], 'Mirar detrás de la caldera', arca('lavanderia', -9.5, .2, 9.0, 0), { seg: 1.6 }),
     registra('v_rincon', [-11.65, .45, 11.85], 'Abrir la caja del fondo', arca('lavanderia', -11.65, .02, 11.95, Math.PI / 2)),
     papel('v_doblar', 'lavanderia', [-10.1, 1.12, 4.45], .3, 'Encargos', 'Doce sábanas por cuerda. En la del medio, once.\nLa que falta me la llevo a casa a coserla. Salgo a las seis.\n— A.', ['La sábana que falta', 'En la cuerda del medio hay once. Asun iba a coserla en casa.']),
-    // ---- el comedor, desde la puerta: la mesa de las bandejas no deja pasar
-    papel('v_menu', 'comedor', [6.72, .92, 8.3], -.2, 'Menú de la semana', 'Lunes: lentejas. Martes: el de ayer. Miércoles: el de ayer.\nDebajo, con otra letra: «Yo caliento, pero que alguien venga».', ['El comedor', 'La mesa está puesta y la olla fría.']),
-    registra('v_bandejas', [7.35, .97, 8.35], 'Mirar entre las bandejas', null, { roce: ['m_plancha', { v: .12, r: 1.4 }], son: ['m_lata', {}], ruido: 8 }),
-    registra('v_despensa', [8.45, .45, 7.2], 'Abrir el arcón del tejadillo', arca('patio', 8.45, .02, 7.3, Math.PI)),
+    // ---- el comedor: una sola puerta. Lo de dentro suena, y al que la guarda le llega
+    papel('v_menu', 'comedor', [9.2, .785, 9.55], -.2, 'Menú de la semana', 'Lunes: lentejas. Martes: el de ayer. Miércoles: el de ayer.\nDebajo, con otra letra: «Yo caliento, pero que alguien venga».', ['El comedor', 'La mesa está puesta y la olla fría.']),
+    registra('v_bandejas', [6.05, .97, 8.45], 'Mirar entre las bandejas', null, { roce: ['m_plancha', { v: .12, r: 1.4 }], son: ['m_lata', {}], ruido: 8 }),
+    registra('v_despensa', [14.45, .45, 11.95], 'Abrir el arcón del fondo', arca('comedor', 14.45, .02, 12.0, Math.PI), { ruido: 8 }),
+    registra('v_rancho', [5.6, .45, 11.9], 'Abrir la caja del pan', arca('comedor', 5.6, .02, 11.98, Math.PI, MADERA), { ruido: 7 }),
+    registra('v_sitio', [12.25, .5, 8.95], 'Mirar debajo del sitio sin plato', null, { seg: 1.4, roce: ['m_tuerca', { v: .15 }] }),
     // ---- los tres barracones
     registra('v_b1', [-14.4, .5, -11.7], 'Registrar la taquilla', arca('barracones', -14.45, .02, -11.8)),
     registra('v_b2', [-2.6, .5, -11.7], 'Abrir el petate', arca('barracones', -2.6, .02, -11.8), { roce: ['desenvainar', { v: .1, r: .6 }] }),
@@ -37,6 +39,6 @@ export function vivir({ X, scene, salas, vestir, mov }) {
     registra('v_cuadro', [6.3, 1.45, -1], 'Sacar el fusible del cuadro', null, { seg: 1.8, roce: ['m_tuerca', { v: .25 }], ruido: 8, sinPared: true }),
     registra('v_bidones', [11.2, 1, -10.6], 'Mirar detrás de los bidones', null, { ruido: 7, son: ['golpeSeco', { v: .3 }] })
   );
-  X.reparte(['v_cesto', 'v_caldera', 'v_rincon', 'v_bandejas', 'v_despensa', 'v_b1', 'v_b2', 'v_b3', 'v_garita', 'v_banqueta', 'v_cuadro', 'v_bidones'],
-    [{ trapo: 2 }, { pieza: 'muelle' }, { balas: 6 }, { chapa: 1, trapo: 1 }, { balas: 4, chapa: 1 }, { pila: 1 }, { balas: 5 }, { bujia: 1 }, { chapa: 2 }, { balas: 4, trapo: 1 }, { pila: 1, chapa: 1 }, { balas: 6 }]);
+  X.reparte(['v_cesto', 'v_caldera', 'v_rincon', 'v_bandejas', 'v_despensa', 'v_rancho', 'v_sitio', 'v_b1', 'v_b2', 'v_b3', 'v_garita', 'v_banqueta', 'v_cuadro', 'v_bidones'],
+    [{ trapo: 2 }, { pieza: 'muelle' }, { balas: 6 }, { chapa: 1, trapo: 1 }, { balas: 4, chapa: 1 }, { pila: 1 }, { balas: 5 }, { bujia: 1 }, { chapa: 2 }, { balas: 4, trapo: 1 }, { pila: 1, chapa: 1 }, { balas: 6 }, { balas: 5, trapo: 1 }, { chapa: 3 }]);
 }

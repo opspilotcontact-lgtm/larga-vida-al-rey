@@ -58,6 +58,24 @@ function corneta(ctx, n) {
   } return b;
 }
 
+/** la mesa de las bandejas salió de Blender delante de la puerta del comedor: se arrima a la pared, con su choque, sin volver a hornear */
+function arrima(nave, cols, mov, dx) {
+  const zona = new THREE.Box3(new V3(6.52, -.01, 8.07), new V3(7.48, .93, 8.88)), v = new V3(), inv = new M4(); nave.updateMatrixWorld(true);
+  nave.traverse(m => { if (!m.isMesh) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingBox.clone().applyMatrix4(m.matrixWorld).intersectsBox(zona)) return;
+    const p = g.attributes.position, I = g.index, n = I ? I.count : p.count, va = new Set(); for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(k => I ? I.getX(i + k) : i + k); if (t.every(j => zona.containsPoint(v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld)))) t.forEach(j => va.add(j)); }
+    if (!va.size) return; const q = new Float32Array(p.count * 3); for (let j = 0; j < p.count; j++) v.fromBufferAttribute(p, j).toArray(q, j * 3);      // venían comprimidas en su rango: ahora en coma flotante
+    inv.copy(m.matrixWorld).invert(); for (const j of va) { v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld); v.x += dx; v.applyMatrix4(inv).toArray(q, j * 3); } g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); });
+  for (const c of new Set(cols)) if (c.n === 'mesa de bandejas') { c.min[0] += dx; c.max[0] += dx; } if (mov.bandeja) mov.bandeja.position.x += dx;
+}
+
+/** las lámparas que el último no apagó en los barracones 1 y 3: desde la puerta hacia dentro, lo justo para ver las literas. Entran antes de compilar */
+function pilotos(scene) {
+  for (const x of [-9.9, 4.1]) {
+    const l = new THREE.SpotLight(0xffb870, 3.4, 8, 1.2, .95, 1.6); l.position.set(x - 1.6, 2.6, -8.05); l.target.position.set(x - 2.3, .3, -11.4); scene.add(l, l.target);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.8, .8) })); b.position.set(x - 1.6, 2.62, -7.9); b.raycast = () => {}; b.userData.sinAO = true; scene.add(b);
+  }
+}
+
 /** un R-7 en piezas que anda sin resbalar: el pie que apoya no se mueve. No pelea; eso es de combate */
 class Bot {
   constructor(p, scene, n) {
@@ -89,6 +107,7 @@ export function crear({ G, nave, scene, renderer, info, luz, salas, mov, J, E, c
     const { k, abajo } = info.cielo, b = vis(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: previo.cielo }, k: { value: k } }, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }', fragmentShader: `varying vec3 d; uniform sampler2D t; uniform float k; void main(){ vec3 n = normalize(d); float v = .5 + asin(clamp(n.y, -1., 1.)) / 3.14159265; vec2 u = vec2(.5 + atan(n.x, -n.z) / 6.2831853, clamp((v - ${abajo.toFixed(4)}) / ${(1 - abajo).toFixed(4)}, .002, .998)); gl_FragColor = vec4(pow(textureGrad(t, u, vec2(0.), vec2(0.)).rgb, vec3(2.4)) * k, 1.); }` })));
     b.frustumCulled = false; b.renderOrder = -10; scene.add(b); fuera.push(b);
   }
+  arrima(nave, [...J.cols, ...info.cols], mov, -1.3); pilotos(scene);
   // ---- bombillas, tubos y focos: cada uno brilla lo que su grupo
   const FUERZA = { v_tubo_f: [5.5, 7, 6.4], v_foco_f: [12, 14, 13.5], v_halo: [12, 9, 5.4], v_bomb_c: [13, 7.5, 3.4], v_lupa_l: [0, 0, 0] }, gs = [...new Set(info.lamparas.map(l => l.tramo))].filter(g => g !== 'luna'), uN = { value: gs.map(() => 1) }, lp = info.lamparas.filter(l => l.tramo !== 'luna').map(l => [new V3(l.pos[0], l.pos[2], -l.pos[1]), gs.indexOf(l.tramo)]);
   for (const m of nave.children) if (m.userData.grupo === 'brillos') {
@@ -141,7 +160,7 @@ export function crear({ G, nave, scene, renderer, info, luz, salas, mov, J, E, c
   const PV = new V3(8.8, 1.55, 4), PR = new V3(5.9, 1.4, -4.35), ojo = new V3(), dir = new V3(), h = new V3(), cerca = (p, r) => { cam.getWorldPosition(ojo); h.copy(p).sub(ojo); const d = h.length(); return d < r && h.dot(dir.set(0, 0, -1).applyQuaternion(cam.quaternion)) / d > .72; }, sig = () => ORDEN[(ORDEN.indexOf(S.est) + 1) % 3], NOM = { formacion: 'formación', fagina: 'fagina', silencio: 'silencio' }; let uso = null, polvo = 0;
   luz.poner('luna', .62); luz.poner('cielo', .5);      // de noche, lo que no tiene lámpara se queda a oscuras
   mirar('formacion'); if (TOQUES[Q.get('toque')]) { toque(Q.get('toque'), true); } if (Q.has('reja')) reja(true, true);
-  if (Q.get('sitio') === 'cuartel' && hay) MI = mision({ G, J, E, cam, SO, aviso, M43, M45, S, RJ, cu, toque, reja, inicio, nave: () => nv }), vivir({ X: MI.X, scene, salas, vestir, mov });      // dentro de la partida hay algo que hacer
+  if (Q.get('sitio') === 'cuartel' && hay) MI = mision({ G, J, E, cam, SO, aviso, M43, M45, S, RJ, cu, toque, reja, inicio, nave: () => nv }), vivir({ X: MI.X, scene, salas, vestir, mov, oye: MI.oye, J });      // dentro de la partida hay algo que hacer
   return {
     mision: MI, get rejaAbierta() { return RJ.on; }, toque, reja, fila, M43, M45, ocultarEspejo: fuera, pisar, get est() { return S.est; }, get negro() { return S.osc * (MI?.negro ?? 1); }, get farolero() { return F44; }, nivelNave: () => nv,
     /** antes de dar paso: el Farolero en su sitio. La nave llega después, sin tirones */
@@ -156,7 +175,7 @@ export function crear({ G, nave, scene, renderer, info, luz, salas, mov, J, E, c
       for (const q of S.cola) if ((q.t -= dt) <= 0) { luz.poner(q.g, q.v); if (q.g === 'formacion') SO.foco?.(new V3(-7, 6.6, 1.8)); } S.cola = S.cola.filter(q => q.t > 0); if (S.mira && (S.mira.t -= dt) <= 0) { mirar(S.mira.n); S.mira = null; }
       gs.forEach((g, i) => { uN.value[i] = luz.nivel[g] ?? 1; }); uV.k.value = kV * (luz.nivel.ventanilla ?? 1); const oj = (S.est === 'silencio' && S.t > 5 ? 3.5 : 9) * (1 + .06 * Math.sin(t * 7)); for (const m of ojos) m.emissiveIntensity = oj;
       let toco = false; for (const f of fila) { if ((f.t -= dt) > 0) continue; const y = amor(f.y, f.yo, 5, dt), p = amor(f.p, f.po, 4, dt); if (Math.abs(y - f.yo) + Math.abs(p - f.po) + Math.abs(y - f.y) < 1e-4) continue; f.y = y; f.p = p; f.q.setMatrixAt(f.i, tmp.makeRotationFromEuler(eu.set(p, y, 0)).premultiply(f.m)); toco = true; } if (toco) for (const q of cab) q.instanceMatrix.needsUpdate = true;
-      if (hay) { if (!G.vista && !G.manda) cuenta(dt); M45.quieto = S.est === 'silencio' && S.t > 5; M43.paso(dt); M45.paso(dt); if (M45.llega && S.est === 'formacion' && !G.vista && (!MI || M45.g.position.x > 4.5 && M45.g.position.z > -3)) M45.yawObj = -Math.PI / 2; }
+      if (hay) { if (!G.vista && !G.manda) cuenta(dt); M45.quieto = S.est === 'silencio' && S.t > 5; M43.paso(dt); M45.paso(dt); if (M45.llega && S.est === 'formacion' && !G.vista && !MI?.mirando && (!MI || M45.g.position.x > 4.5 && M45.g.position.z > -3)) M45.yawObj = -Math.PI / 2; }
       // el Farolero le alumbra el suelo al que cuenta, dos metros por delante
       if (F44 && hay && !G.vista && !G.manda && (tF -= dt) <= 0) { tF = 1.2; h.set(C(M43.g.position.x + 1.7, -12, 3), 2.9, -1.9); if (h.distanceTo(F44.P) > .6) F44.ir(h, .9); F44.mira = null; }
       RJ.k = amor(RJ.k, +RJ.on, 2.2, dt); if (casa.reja_norte) mov.reja_norte.position.z = casa.reja_norte.z - 2.65 * RJ.k; if (casa.reja_sur) mov.reja_sur.position.z = casa.reja_sur.z + 2.65 * RJ.k; if (mov.barrera) mov.barrera.rotation.x = 80 * G_ * RJ.k; RJ.col.max[1] = RJ.k > .8 ? 0 : 2.4; if (mov.bandera) mov.bandera.rotation.y = .06 * Math.sin(t * .7);

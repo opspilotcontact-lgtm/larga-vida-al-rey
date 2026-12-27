@@ -1,17 +1,14 @@
 // La calle que responde: qué se toca, qué hay dentro, por dónde se rodea y quién anda por aquí. El molde es explora.js; esto son los datos y lo que solo pasa en esta calle.
 import * as THREE from 'three';
 import { explorar, bolsa } from './explora.js';
+import { MONTAJES } from './recetas.js';
 import { cuantas } from './bolsa.js';
 import { tajo } from './tajo.js';
 import { crearMundo } from './mundo.js';
 import * as SO from './sonido.js';
 const V3 = THREE.Vector3, son = (n, o) => SO.ctx?.() && SO.son(n, o), PI = Math.PI, nota = (f, p) => SO.ctx?.() && SO.pitido(f, f * .998, 1.1, .11, 'triangle', .6, p);
 /** lo que se monta en el banco de Rafa. Los costes de arsenal.json; lo que allí no pide nada lleva aquí chapa y trapo */
-export const MONTAJES = [
-  { id: 'cargador_ampliado', nombre: 'Dos por uno', n: [{ cuesta: { chapa: 1, trapo: 1 }, que: 'Dos cargadores atados. El segundo entra en un gesto.' }, { cuesta: { muelle: 1, chapa: 1 }, que: 'Dieciséis balas en vez de doce, y gira solo.' }] },
-  { id: 'silenciador', nombre: 'La Oreja', n: [{ cuesta: { oreja: 1, trapo: 1 }, que: 'Una oreja de Podenco en la boca del arma: no te oyen hasta que estás encima.' }, { cuesta: { oreja: 1, tubo: 1 }, que: 'Aguanta una pelea entera.' }] },
-  { id: 'linterna_acoplable', nombre: 'Linterna en el arma', n: [{ cuesta: { chapa: 1, trapo: 1 }, que: 'La luz va donde apuntas.' }, { cuesta: { foco: 1 }, que: 'Un ojo de R-7 con párpado.' }] }
-];
+export { MONTAJES } from './recetas.js';
 export const coste = c => Object.entries(c).map(([k, n]) => cuantas(k, n)).join(' y ');
 
 export function vivir(ctx, datosMundo) {
@@ -62,7 +59,7 @@ export function vivir(ctx, datosMundo) {
     // ---- la puerta de Rafa
     { id: 'llave_tubo', p: sitio('llave_tubo'), que: 'Coger la llave de tubo', da: { chapa: 1 }, ya: esconde('llave_tubo'), hace: esconde('llave_tubo'), son: ['metal1', { r: 1.4 }], sabe: ['El taller de Rafa', 'La persiana está echada, pero debajo hay luz y el carro está en la puerta. Si trabajas en él, dentro dan dos golpes.'] },
     { id: 'banco', p: [-5.24, .75, -5.1], que: 'Usar el banco de Rafa', veces: Infinity, radio: 2.1, hace: () => { banco(); } },
-    { id: 'nivel_deja', p: [-4.5, .5, -4.82], que: 'Dejarle el nivel a Rafa', si: () => X.hecho('nivel'), son: ['golpeSeco', { r: 1.2 }], hace: () => { const n = caja(.6, .06, .03, 0xb08a2c, -4.5, .56, -4.8, { ry: .3, s: centro }); n.castShadow = true; setTimeout(() => { for (const en of [0, .32]) son('metal2', { v: .5, r: .7, p: new V3(-7, 1, -5.7), en }); X.dice('Dos golpes en la persiana. Por debajo asoma una bolsa.'); X.da({ pieza: 'muelle', chapa: 1, trapo: 1 }); }, 1500); }, ya: () => caja(.6, .06, .03, 0xb08a2c, -4.5, .56, -4.8, { ry: .3, s: centro }), sabe: ['El nivel de Rafa', 'Se lo has dejado en la silla. No ha salido, pero ha dado las gracias a su manera.'] },
+    { id: 'nivel_deja', p: [-4.5, .5, -4.82], que: 'Dejarle el nivel a Rafa', si: () => X.hecho('nivel'), son: ['golpeSeco', { r: 1.2 }], hace: () => { const n = caja(.6, .06, .03, 0xb08a2c, -4.5, .56, -4.8, { ry: .3, s: centro }); n.castShadow = true; X.da({ pieza: 'muelle', chapa: 1, trapo: 1 }); setTimeout(() => { for (const en of [0, .32]) son('metal2', { v: .5, r: .7, p: new V3(-7, 1, -5.7), en }); X.dice('Dos golpes en la persiana. Por debajo asoma una bolsa.'); }, 1500); }, ya: () => caja(.6, .06, .03, 0xb08a2c, -4.5, .56, -4.8, { ry: .3, s: centro }), sabe: ['El nivel de Rafa', 'Se lo has dejado en la silla. No ha salido, pero ha dado las gracias a su manera.'] },
     { id: 'rafa', p: [-7, 1.1, -5.6], que: 'Llamar a la persiana', veces: Infinity, fino: .9, hace: () => { const p = new V3(-7, 1, -5.6); son('metal2', { v: .5, r: .8, p }); setTimeout(() => { for (const en of [0, .32]) son('metal2', { v: .4, r: .62, p, en }); }, 1100); X.ruido(p, 9); if (!bolsa.sabido('calle.llave_tubo')) X.dice('Contestan dos golpes. No abre nadie.'); } },
     // ---- el centro
     { id: 'guantera', p: [-1.9, .7, -.5], que: 'Buscar en la guantera', seg: 1.8, radio: 2.1, roce: ['m_tuerca', { r: 1.2 }], son: ['recoger', {}], ruido: 20, da: { balas: 8, pieza: 'muelle', bujia: 1 }, hace: () => { hallazgo('h_coche', '7.1'); setTimeout(() => alarma(), 500); }, dice: 'Has rozado la batería.', sabe: ['El coche volcado', 'La guantera cuelga abierta. Dentro hay papeles y una sillita atada.'] },
@@ -125,6 +122,8 @@ export function vivir(ctx, datosMundo) {
   // ---------------------------------------------------------------- el banco
   const golpes = () => { for (const en of [.2, .5]) son('metal2', { v: .45, r: .65, p: new V3(-6.4, 1, -5.6), en }); };
   function banco() {
+    // que nadie se quede sin poder montar nada: si ya le has dejado el nivel y te lo has gastado, Rafa pone lo justo
+    if (X.hecho('nivel_deja') && !MONTAJES.some(m => bolsa.nivel(m.id) > 0 || (m.n[0] && bolsa.puede(m.n[0].cuesta)))) { X.da({ chapa: 1, trapo: 1 }); X.dice('Por debajo de la persiana asoman una chapa y un trapo.'); }
     X.elige(() => {
       const ops = MONTAJES.map(m => { const n = bolsa.nivel(m.id), q = m.n[n]; if (!q) return { texto: m.nombre, detalle: 'No se puede mejorar más.', no: true }; const puede = bolsa.puede(q.cuesta); return { texto: (n ? 'Mejorar: ' : 'Montar: ') + m.nombre, detalle: `${q.que} ${puede ? 'Gasta' : 'Hace falta'} ${coste(q.cuesta)}.`, no: !puede, hace: () => { if (!bolsa.gasta(q.cuesta)) return true; bolsa.sube(m.id); son('m_tuerca', { v: .6 }); son('m_cerrojo', { v: .5, en: .25 }); golpes(); X.alMontar?.(m.id, bolsa.nivel(m.id)); return true; } }; });
       ops.push({ texto: 'Enchufarte una pila', detalle: J.hp > 99 ? 'Estás entero.' : 'Te repone. Gasta una pila.', no: J.hp > 99 || !bolsa.hay('pila'), hace: () => { bolsa.gasta({ pila: 1 }); J.curar?.(40); son('m_servo', { v: .4, r: 1.3 }); return true; } });
@@ -150,10 +149,27 @@ export function vivir(ctx, datosMundo) {
   async function guardia(p, ya) { const q = gente.perro = await G.alojar('podenco', ya ? { p: [p.x + 3.1, 0, -3.35], yaw: -PI / 2 } : { p: [13.2, 0, -.4], yaw: -PI / 2 }); let t = 0, f = ya ? 1 : 0; q.cerebro = dt => { t += dt; if (f === 0 && t > .9) { f = 1; q.ir(new V3(p.x + 3.1, 0, -3.35), 4.2); } else if (f === 1 && !q.destino) { f = 2; q.mira = new V3(p.x, 1.1, p.z); q.sentarse(1e6); } }; X.alGuardia?.(q); }
   const L0 = () => gente.luismari, despierta = () => { const L = L0(); if (!L?.solo) return; L.solo = false; X.verLM(true); L.poner(new V3(-13.6, 0, .6), PI / 2); L.empezar(); };
 
+  // ---------------------------------------------------------------- lo que falta antes de llamar: tres cosas de la trama, en el orden que se quiera, y hacia dónde cae la más cercana
+  const COSAS = [
+    { t: () => X.hecho('nivel') ? 'Llevarle a Rafa su nivel: paga en piezas' : 'El nivel de Rafa, en el solar: paga en piezas', ya: () => X.hecho('nivel_deja'), a: () => X.hecho('nivel') ? [-4.5, -4.8] : [-4.8, 7.2] },
+    { t: () => 'Tu mochila, en lo de Hank: para cargar con ello', ya: () => X.hecho('gancho'), a: () => J.pos.z > -6 ? (X.hecho('cristal') ? [7.4, -6.3] : [-3.7, -7]) : J.pos.z < -13.4 ? (J.pos.x < 4.4 || J.pos.x > 5.6 ? [5, -14.2] : [5, -12.5]) : J.pos.x < -2.3 ? [-3.2, -14.5] : [3.5, -12.2] },
+    { t: () => 'Montar algo en el banco de Rafa: para subir armado', ya: () => MONTAJES.some(m => bolsa.nivel(m.id) > 0), a: () => [-5.24, -5.1] }
+  ];
+  const faltan = () => COSAS.filter(c => !c.ya()); X.faltan = () => faltan().map(c => c.t());
+  const lejos = c => { const [x, z] = c.a(); return Math.hypot(x - J.pos.x, z - J.pos.z); }, hacia = c => { const [x, z] = c.a(), dx = x - J.pos.x, dz = z - J.pos.z, s = Math.sin(J.yaw), k = Math.cos(J.yaw), g = Math.atan2(dx * k - dz * s, -dx * s - dz * k); return ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round(g / (PI / 4)) + 8) % 8] + ' ' + Math.max(1, Math.round(Math.hypot(dx, dz))) + ' m'; };
+  let caja_ = null, pintado = '', tPinta = 0;
+  const pinta = dt => {
+    if ((tPinta -= dt) > 0 || typeof document === 'undefined') return; tPinta = .2;
+    if (!caja_) { const st = document.createElement('style'); st.textContent = '#meta{display:none!important}#falta{position:fixed;left:calc(22px + env(safe-area-inset-left));top:18px;max-width:min(23rem,46vw);z-index:61;pointer-events:none;font:700 clamp(.8rem,1.05vw,1.1rem)/1.45 Placa,"Segoe UI",sans-serif;letter-spacing:.03em;color:#e9e2d0;text-shadow:0 1px 3px #000,0 0 10px #000}#falta b{display:block;color:#f3cd80;border-top:2px solid #a3170d;padding-top:.3rem;margin-bottom:.15rem}#falta small{opacity:.8;font-size:.86em}#falta s{opacity:.45}#falta i{font-style:normal;color:#f3cd80;white-space:nowrap}'; document.head.append(st); caja_ = Object.assign(document.createElement('div'), { id: 'falta' }); caja_.setAttribute('role', 'status'); document.body.append(caja_); }
+    const f = faltan(), cerca = f.slice().sort((a, b) => lejos(a) - lejos(b))[0], ver = G.jugando && !X.hoja.abierta && J.vivo && !X.fin;
+    const h = f.length ? `<b>Lo que haga falta para subir: ${COSAS.length - f.length} de ${COSAS.length}</b><small>El Rey se ha llevado el desguace, y el casco con él. Antes de llamar a casa:</small><br>` + COSAS.map(c => c.ya() ? `<s>${c.t()}</s>` : `${c.t()}${c === cerca ? ` <i>${hacia(c)}</i>` : ''}`).join('<br>') : `<b>Ya puedes llamar</b>La puerta está detrás de la furgoneta <i>${hacia({ a: () => [9, 6.4] })}</i>`;
+    if (h !== pintado) caja_.innerHTML = pintado = h; caja_.style.display = ver ? '' : 'none';
+  };
+  X.pinta = pinta;
   X.mundo = M; X.llega = llega; X.despierta = despierta; X.pon2 = pon; X.quitaCol = quita; X.alarma = alarma;
   let primera = true, tIr = 0; const paso = X.paso;
   X.paso = (dt, simular, t) => {
-    X.ocupado = !!X.cargando?.(); paso(dt, simular, t);
+    X.ocupado = !!X.cargando?.(); paso(dt, simular, t); pinta(dt);
     if (gente.luismari?.solo && primera) { primera = false; X.verLM(false); gente.luismari.col.min[1] = gente.luismari.col.max[1] = 9; }
     if (tAl > 0) { tAl -= dt; pAl -= dt; if (pAl <= 0) { pAl = .42; SO.ctx?.() && SO.pitido(tAl * 10 % 2 > 1 ? 980 : 760, 700, .3, .09, 'square', .7, posCoche); X.alRuido?.(posCoche, 20); } }
     if (!simular) return;

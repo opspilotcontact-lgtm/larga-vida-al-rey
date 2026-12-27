@@ -14,6 +14,7 @@ import { pintura, marcas, dibujar, geometriaMarcas, desconchar } from './pintura
 import { detalles } from './detalles.js';
 import { voces } from './voces.js';
 import * as SO from './sonido.js';
+import { inventario } from './inventario.js';
 import { crearAmbiente } from './ambiente.js';
 import { traer } from './fieras.js';
 import { marca as cargarMarca, SALA } from './marca.js';
@@ -155,7 +156,7 @@ async function empezar() {
   // quien tienes detrás te tiñe ese borde de la vista con la luz de su ojo; cuando va a pegar, late
   const borde = varios ? ['left', 'right'].map(l => { const e = document.createElement('div'); e.style.cssText = `position:fixed;top:0;bottom:0;${l}:0;width:17vw;pointer-events:none;opacity:0;background:radial-gradient(ellipse 100% 62% at ${l === 'left' ? '0%' : '100%'} 50%,rgba(255,64,28,.62),rgba(255,64,28,.16) 48%,transparent 72%)`; $('#lienzo').after(e); return { e, v: 0 }; }) : [], flanco = dt => { const f = EQ.flanco; borde.forEach((b, i) => { const k = f && J.vivo && (f.a > 0) === !!i ? f.k * (f.k >= 1 ? .72 + .28 * Math.sin(t * 17) : 1) : 0; b.v = THREE.MathUtils.damp(b.v, k, 11, dt); b.e.style.opacity = G.jugando ? b.v.toFixed(3) : 0; }); };
   const cuadro = (real, simular = true) => {
-    E.modo = J.pelea.modo; E.leer(G.mando); if (E.nuevo.pausa || !simular && E.tipo !== 'teclado' && E.nuevo.usar) { const on = !G.jugando; if (on) sonar(); else document.exitPointerLock?.(); jugar(on); simular = on; }
+    if (inventario.frena()) return; E.modo = J.pelea.modo; E.leer(G.mando); if (E.nuevo.pausa || !simular && E.tipo !== 'teclado' && E.nuevo.usar) { const on = !G.jugando; if (on) sonar(); else document.exitPointerLock?.(); jugar(on); simular = on; }
     let dt = real; if (paron > 0) { paron -= real; dt = real * kParon; } else if (lento > 0) { lento -= real; dt = real * kLento; } t += dt;
     if (simular) {
       if (!J.vivo && J.tMuerte > 3.4) reset(); if (E.nuevo.otro) otra(); if (E.nuevo.tirar && !J.pelea.lanzar()) O.chuta(); ritmoModo(dt); J.paso(dt, t); usar(dt); TR?.paso(dt); if (varios) EQ.paso(dt); if (hayR7) for (const r of RR) { r.paso(dt, J); r.pasoPinta?.(dt); } for (const m of FI) m.paso(dt, J); FI.reparte?.(cam.position); tuya?.paso(); GR?.paso(dt); O.paso(dt); F.paso(dt); H?.paso(dt); A.paso(dt, J, RR[nC++ % RR.length]); pin.paso(dt, R); R.placa?.paso(pin.u.uHollin.value, pin.u.uAceite.value); for (const m of FI) m.placa?.paso();

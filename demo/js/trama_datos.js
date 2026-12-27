@@ -25,12 +25,12 @@ export const LAB = {
   suelta: [['MIKE', 'Eh. Que no he dicho que sueltes.', 2.4]], teVas: [['MIKE', '¿Te vas ya?', 2.4]], silba: [['', 'Silba. Una nota, dos, tres. En la cuarta se le afloja la mano.', 4.4], ['', 'Falta la quinta.', 2.6]], solo: [['DAVE', 'Mike.', 1.6], ['', 'No contesta. Tiene la mano abierta.', 3]],
   despierta: [['', 'Detrás de ti suena una cadena.', 2]], pistaCajon: [[['DAVE', 'El de abajo. Levantarlo un poco.', 2.4]], [['DAVE', 'El banco de trabajo. Debajo del flexo.', 2.6]]],
   cajon: { titulo: 'El cajón de Mike', cuerpo: [['Un aro de llaves', 'Siete gastadas. Es el suyo.'], ['Unos planos', 'Una plataforma, arriba del todo. En el centro, un casco dibujado a lápiz, y una raya de él a cada máquina del pueblo. Debajo pone: «Se apaga como se encendió. Poniéndoselo».'], ['Un sobre sin abrir', '«Por si algún día tengo que pedirte perdón».']] },
-  sal: [['JOHN', '¿Los tienes?', 1.6], ['DAVE', 'Está arriba, John. Muy arriba.', 2.4], ['JOHN', 'En el cuartel queda una nave. Está lleno de ellos.', 3]]
+  sal: [['HANK', '¿Dave? Soy Hank, el de la tienda. Perdona la hora.', 3.2], ['HANK', 'Estoy con uno que dice que sabe qué pasa.', 2.6], ['JOHN', 'John. De ese laboratorio sale una señal. Hacia arriba.', 3.4], ['DAVE', 'Es un casco. Las manda a todas. Tengo los planos.', 3], ['JOHN', '¿Y cómo se apaga?', 1.5], ['DAVE', 'Poniéndoselo.', 1.4], ['JOHN', 'En el cuartel queda una nave. Está lleno de ellos.', 3]]
 };
 
 export const CUARTEL = {
   metas: { habla: 'Llega a la ventanilla con luz sin que te vean', cruza: 'Llega a la reja del hangar', nave: 'Sube a la nave y ponla en marcha', espera: 'Aguanta hasta que arranque' },
-  entra: [['HANK', '¿Esto es robar o es coger prestado?', 2.6], ['JOHN', 'Depende de si volvemos.', 2.2], ['JOHN', 'La nave está al fondo. Hay doce en fila, uno que cuenta y uno en la puerta.', 4.2], ['HANK', 'En la ventanilla hay alguien.', 3]],
+  entra: [['HANK', '¿Esto es robar o es coger prestado?', 2.6], ['JOHN', 'Depende de si volvemos.', 2.2], ['JOHN', 'La nave está al fondo. Hay doce en fila, uno que cuenta y uno en la puerta.', 4.2], ['HANK', 'En la ventanilla hay alguien.', 2.4], ['DAVE', 'Subimos, cojo el casco y me lo pongo. Ya está.', 3], ['HANK', 'Dicho así parece una mudanza.', 2.2], ['DAVE', 'Es una mudanza.', 1.6], ['HANK', 'Yo voy por Marta y por Leo. El teléfono comunica. Si comunica es que hablan, ¿no?', 4.6]],
   hueco: [['HANK', 'Hay un hueco en la fila. ¿Me pongo?', 2.6], ['JOHN', 'No.', 1.1], ['HANK', 'Es que hay sitio.', 1.8]],
   varela: [['¿?', 'Ruiz. ¿Quién te ha dicho que puedes irte?', 3], ['¿?', 'Tú no eres Ruiz.', 1.9], ['DAVE', 'Me dio la chaqueta.', 1.8], ['¿?', 'Entonces está bien. Está bien, ¿no?', 2.6], ['DAVE', 'Usted es el del megáfono.', 2], ['VARELA', 'Era. Sargento Varela. Ahora soy el de la corneta.', 3.2], ['VARELA', 'Si toco, van adonde toca. Si paro, vienen a ver por qué.', 3.6], ['VARELA', 'Toma. El walkie, y el lanzacabos para la reja. Tú dices «ahora» y yo soplo.', 4.2], ['HANK', '¿Y usted no se viene?', 1.8], ['VARELA', '¿Y quién toca?', 2]],
   toques: { formacion: ['Formación', 'Todos a su sitio. El de la puerta, en la puerta'], fagina: ['Fagina', 'El de la puerta se va al comedor y todos miran hacia allí. Luego vuelve'], silencio: ['Silencio', 'Veinte segundos a oscuras. No ven, pero oyen'] },
@@ -65,12 +65,39 @@ export const CARGUERO = {
 
 export const CALLE = {
   metas: { casa: 'Vuelve a casa. La puerta está detrás de la furgoneta' },
-  entra: [['LENA', '¿Qué es lo último que recuerdas?', 2.6], ['DAVE', 'El casco.', 1.6], ['LENA', 'Pues hasta ahí eres. Cuarenta días.', 2.8], ['LENA', 'El Rey se ha subido el desguace entero. Con el casco.', 3.2], ['LENA', 'Coge lo que puedas y mira si te abren. Luego subimos.', 3.2]]
+  entra: [['LENA', '¿Qué es lo último que recuerdas?', 2.6], ['DAVE', 'El casco.', 1.6], ['LENA', 'Pues hasta ahí eres. Cuarenta días.', 2.8], ['DAVE', '¿Cuarenta? Sarah me mata.', 2.2], ['LENA', 'Sarah va a ver una máquina en la puerta. No a ti.', 3.2], ['LENA', 'El Rey se ha subido el desguace entero. Con el casco.', 3.2], ['LENA', 'Coge lo que puedas y mira si te abren. Luego subimos.', 3.2]]
 };
 
 export const CORONA = {
   metas: { sube: 'El casco lo tiene El Rey. Está al fondo', pelea: 'Que El Rey suelte el casco', fin: 'Se apaga como se encendió' },
-  pasillo: [['LENA', 'Dave. El casco. Lo demás es conversación.', 3]], mesa: [['REY', 'Siéntate. Se enfría.', 2.4], ['DAVE', '¿Dónde está mi hermano?', 2.2]],
+  pasillo: [['RAFA', 'El de ahí arriba les da órdenes a todas. Le llaman El Rey.', 3.4], ['LENA', 'Dave. El casco. Lo demás es conversación.', 3]], mesa: [['REY', 'Siéntate. Se enfría.', 2.4], ['DAVE', '¿Dónde está mi hermano?', 2.2]],
   mike: { sujeto: [['REY', 'Abajo. Debajo de la higuera. Esperé un rato, por si subía alguien.', 4.2]], solo: [['REY', 'Abajo. Debajo de la higuera. Estaba solo. Tú ya te habías ido.', 4.2]] },
   nombre: [['RAFA', 'Tengo la lista. Voy a leer.', 2.4]], vencido: [['REY', 'No, eso no.', 2], ['REY', 'Siéntate, hermano. Se enfría.', 2.8]]
+};
+
+/** a la segunda muerte en el mismo sitio, algo concreto que hacer */
+export const PISTAS_MUERTE = {
+  r7: 'Pasa agachado, o ponte a su espalda y mantén usar: le arrancas la batería.',
+  lista: 'Agáchate detrás de las filas de los lados, o cuélgate de un gancho libre.',
+  rey1: 'Cuando va a pegar abre el pecho: dispárale ahí. O a las rodillas.',
+  rey2: 'No te pares debajo de lo que cuelga. Esquiva cuando todo se calla.',
+  rey3: 'Cojo, pega a ras de suelo. Aléjate cuando se calle y dispara al pecho.'
+};
+/** hacia dónde está cada objetivo, [x, z]. Si pasas 40 s sin acercarte, se indica */
+export const DONDE = {
+  [LAB.metas.mike]: [3.85, 2.5], [LAB.metas.sujeta]: [3.85, 2.5], [LAB.metas.cajon]: [3.3, -3.15], [LAB.metas.sal]: [-1.9, 3.35],
+  [CUARTEL.metas.habla]: [7.9, 4], [CUARTEL.metas.cruza]: [.8, -3], [CUARTEL.metas.nave]: [15, -4.35], [CUARTEL.metas.espera]: [5.9, -4.35],
+  [CARGUERO.metas.entra]: [0, 0], [CARGUERO.metas.busca]: [-1.2, -11.65], [CARGUERO.metas.lista]: [-1, -11.65], [CARGUERO.metas.hank]: [-5.4, -23.5], [CARGUERO.metas.sal]: [0, -30],
+  [CORONA.metas.sube]: [0, 7]
+};
+
+/** la hoja de encargo de cada sitio: [recoger, por qué, con quién]. Textos de docs/produccion/hilo.md §1, tal cual. En el bucle va en blanco: solo «Enseguida» */
+export const ALBARAN = {
+  laboratorio: ['A Mike', 'A las 3:12 se han despertado todas las máquinas del pueblo. Mi hermano está solo ahí arriba, y la luz se ha puesto roja', 'Solo'],
+  cuartel: ['Una nave', 'El casco de Mike las manda a todas. Se apagan igual que se encendieron: poniéndoselo. Los planos dicen que está arriba del todo', 'John y Hank'],
+  espacio: ['A Hank', 'Se ha soltado. Y sin él no entramos: vamos a pasar por una devolución', 'John'],
+  carguero: ['El casco', 'Es la nave de los planos, o eso creemos. Si está aquí, esto se acaba hoy', 'Hank y John'],
+  calle: ['Lo que haga falta para subir', 'El casco no estaba arriba: estaba en el desguace de mi pueblo. He tardado cuarenta días y El Rey se lo ha llevado todo', 'Lena'],
+  corona: ['El casco', 'Lo tiene El Rey. Si me lo pongo, se paran todas', 'Lena y Rafa, por radio'],
+  bucle: ['', '', '']
 };

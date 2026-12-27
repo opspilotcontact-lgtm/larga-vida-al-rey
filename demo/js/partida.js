@@ -11,7 +11,7 @@ export const lee = (k, d) => { try { return localStorage.getItem('demo.' + k) ??
 export const SITIOS = [
   { id: 'otra-vez', nombre: 'Otra vez', hora: '3:12', cap: 0 },
   { id: 'laboratorio', nombre: 'Laboratorio', hora: '3:52', cap: 2, url: 'index.html?enemigo=r7',
-    acaba(G, m, dt) { if (!G.final || G.final === 'caes' || !G.J.vivo) { m.t = 0; return false; } m.t += dt; return m.t > 4.5 && !G.V.hablando || m.t > 11; },
+    acaba(G, m, dt) { if (!G.final || G.final === 'caes' || !G.J.vivo) { m.t = 0; return false; } m.t += dt; return m.t > 4.5 && !G.V.hablando && !G.trama?.hablando || m.t > 24; },
     trae: ['assets/r7.glb', 'assets/arma.glb', 'assets/manos.glb', 'assets/cuerpo.glb'] },
   { id: 'cuartel', nombre: 'Cuartel', hora: '5:42', cap: 4, url: 'index.html?lugar=cuartel', acaba: G => G.nave4 && G.J.pos.x > 11.2 && Math.abs(G.J.pos.z + 4.35) < 1.6,
     trae: ['fijo.glb', 'lugar.json', 'luz_aire.webp', 'luz_m_luna.webp', 'luz_m_cielo.webp'].map(n => 'assets/lugares/cuartel/' + n) },
@@ -39,8 +39,16 @@ export const guardado = {
   acaba() { const { hay, ...p } = this.lee(); p.sitio = null; p.acabada = true; pon('partida', JSON.stringify(p)); }
 };
 
+// ---------------------------------------------------------------- la dificultad: TODOS los números, aquí y en ningún otro sitio (docs/produccion/partida.md, «Dificultad»)
+/* dano: lo que te quitan · vida: cuánto aguanta el enemigo · balas: las que encuentras · cura: lo deprisa que te rehaces · aviso: lo que tarda en llegar un golpe (y entre golpe y golpe) · pilladas: veces que el carguero te cuenta antes de dejarlo correr */
+export const DIFICULTAD = {
+  historia: { nombre: 'Historia', que: 'Para seguir la historia sin atascarte', dano: .3, vida: .55, balas: 1.6, cura: 1.8, aviso: 1.35, pilladas: 1 },
+  normal: { nombre: 'Normal', que: 'Como está pensado', dano: .75, vida: .8, balas: 1, cura: 1, aviso: 1, pilladas: 2 },
+  dura: { nombre: 'Dura', que: 'Pegan más, aguantan más y avisan menos', dano: 1.15, vida: 1.05, balas: .6, cura: .6, aviso: .85, pilladas: 4 }
+};
+export const dif = () => DIFICULTAD[op.dificultad] || DIFICULTAD.normal, ponDif = k => { op.dificultad = k; pon('dificultad', k); };
 // ---------------------------------------------------------------- ajustes: los mismos en el menú y en cada sitio
-export const op = { calidad: lee('calidad', null), brillo: num('brillo', 1), vol: num('vol', 1), musica: num('vol.musica', 1), voces: num('vol.voces', 1), sub: lee('sub', '1') !== '0', subTam: num('sub.tam', 1), sens: num('sens', 1), inv: lee('invertir', '0') === '1', vib: lee('vibracion', '1') !== '0', alterna: lee('mantener', '1') === '0' };
+export const op = { dificultad: Q.get('dif') || lee('dificultad', 'normal'), calidad: lee('calidad', null), brillo: num('brillo', 1), vol: num('vol', 1), musica: num('vol.musica', 1), voces: num('vol.voces', 1), sub: lee('sub', '1') !== '0', subTam: num('sub.tam', 1), sens: num('sens', 1), inv: lee('invertir', '0') === '1', vib: lee('vibracion', '1') !== '0', alterna: lee('mantener', '1') === '0' };
 export const letras = () => { raiz.style.setProperty('--sub', op.subTam); cuerpo.classList.toggle('sin-sub', !op.sub); }, mandosDe = E => { if (E) { E.vibra = op.vib; E.inv = op.inv; E.alterna = op.alterna; } };
 const LAZARO = '<svg viewBox="-80 -112 160 190" aria-hidden="true"><path d="M-62 -34 L-70 -96 L-32 -62 L0 -108 L32 -62 L70 -96 L62 -34 A70 70 0 1 1 -62 -34 Z M0 -40 A46 46 0 1 0 0.01 -40 Z" fill="currentColor" fill-rule="evenodd"/><circle cy="6" r="22" fill="#a3170d"/></svg>';
 
@@ -63,6 +71,7 @@ export function interfaz(M, h) {
   /** jugando: la calidad no se puede cambiar sin volver a cargar */
   function ajustes(jugando) {
     abreHoja('Ajustes', 'ajustes'); let c = 0, n = 0; const parte = t => { const e = document.createElement('h3'); e.textContent = `${++c} · ${t}`; clau.append(e); n = 0; }, f = (r, k, i) => fila(`${c}.${++n}`, r, k, i), sino = [[true, 'Sí'], [false, 'No']], por = x => x.toFixed(2).replace('.', ',');
+    parte('Juego'); f('Dificultad', elige('Dificultad', Object.entries(DIFICULTAD).map(([k, d]) => [k, d.nombre]), DIFICULTAD[op.dificultad] ? op.dificultad : 'normal', ponDif));
     parte('Imagen'); f('Calidad', elige('Calidad', [['ultra', 'Ultra'], ['alta', 'Alta'], ['media', 'Media']], op.calidad || 'alta', v => { op.calidad = v; pon('calidad', v); }), jugando || MOVIL); f('Brillo', escala('Brillo', .6, 1.6, .05, op.brillo, v => { op.brillo = v; pon('brillo', v); aplica(); }));
     parte('Sonido'); f('General', escala('Volumen general', 0, 1, .05, op.vol, v => { op.vol = v; pon('vol', v); aplica(); })); f('Música', escala('Volumen de la música', 0, 1, .05, op.musica, v => { op.musica = v; pon('vol.musica', v); aplica(); })); f('Voces', escala('Volumen de las voces', 0, 1, .05, op.voces, v => { op.voces = v; pon('vol.voces', v); aplica(); }));
     parte('Subtítulos'); f('Subtítulos', elige('Subtítulos', sino, op.sub, v => { op.sub = v; pon('sub', +v); aplica(); })); f('Tamaño', elige('Tamaño de los subtítulos', [[1, 'Normal'], [1.3, 'Grande'], [1.65, 'Enorme']], op.subTam, v => { op.subTam = v; pon('sub.tam', v); aplica(); }));
@@ -148,6 +157,8 @@ function sala(S) {
   function seguir() { if (M.estado !== 'pausa') return; if (U.panel !== 'chapa') U.quitaHoja(); ui.hidden = true; cuerpo.classList.remove('en-pausa'); document.activeElement?.blur(); G.SO?.ctx?.()?.resume(); M.estado = 'juego'; if (!M.conMando && matchMedia('(pointer: fine)').matches) raton = true; else if (M.conMando) raton = false; calma(); G.manual = false; atrapa(); }
   function termina() { M.estado = 'corte'; callar(); viaja(sig, { para: () => { G.manual = true; } }); }
   let mudas = PA ? setInterval(() => U.pasoMando(), 60) : 0;      // con el paso en pantalla el mando ya cuenta, aunque el sitio no haya cargado
+  /** tras varias muertes en el mismo sitio: la pausa, con la opción de bajar. Seguir igual va primero: no se impone */
+  M.ofrece = () => { const k = op.dificultad === 'dura' ? 'normal' : op.dificultad === 'normal' ? 'historia' : null; if (!k) return; pausa(); if (M.estado === 'pausa') U.chapa([['sigue', 'Seguir así', seguir], ['baja', 'Bajar a ' + DIFICULTAD[k].nombre, () => { ponDif(k); seguir(); }]]); };
   M.pausa = pausa; M.seguir = seguir; M.termina = termina; M.comienza = comienza;
 
   M.falla = () => { clearInterval(barra); PA?.quita(); M.estado = 'fallo'; el.firstChild.replaceChildren(); espera.replaceChildren(); ui.hidden = false; U.chapa([['otra', 'Volver a cargar', () => location.reload()], ['salir', 'Menú', salir]]); };

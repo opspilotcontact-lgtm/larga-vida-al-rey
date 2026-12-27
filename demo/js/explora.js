@@ -24,7 +24,7 @@ export { bolsa, hoja };
 const V3 = THREE.Vector3, C = THREE.MathUtils.clamp, su = k => k * k * (3 - 2 * k);
 
 export function explorar({ lugar, puntos = [], J, E, cam, aviso = () => {}, G = window.DEMO }) {
-  const L = bolsa.lugar(lugar), P = new Map(), azarL = azar(L.semilla), ojo = new V3(), dir = new V3(), h = new V3(), q = new V3(); let meta = null, foco = null, k = 0, usado = false, tSub = 0, cola = [], moviendo = [], tAv = 0, cuentaAv = 0, inclina = 0, pide = false, fijoY = 0, fijoP = 0; const inc = new V3(), son = (n, o) => { if (sonido.ctx?.()) sonido.son(n, o); };
+  const L = bolsa.lugar(lugar), P = new Map(), azarL = azar(L.semilla), ojo = new V3(), dir = new V3(), h = new V3(), q = new V3(); let meta = null, foco = null, k = 0, usado = false, tSub = 0, cola = [], moviendo = [], tAv = 0, cuentaAv = 0, inclina = 0, fijoY = 0, fijoP = 0; const inc = new V3(), son = (n, o) => { if (sonido.ctx?.()) sonido.son(n, o); };
   const X = { lugar, P, azar: azarL, semilla: L.semilla, alRuido: null, alHacer: null, otros: [], bolsa, hoja, ocupado: false, foco: null };
   const donde = p => typeof p.p === 'function' ? p.p() : p.v ||= new V3(...p.p), hecho = id => L.hechos[id]; X.hecho = hecho;
   X.pon = (...l) => { for (const p of l.flat()) { P.set(p.id, p); if (hecho(p.id)) { abre(p, true); p.ya?.(p, X); } } return X; };
@@ -38,8 +38,8 @@ export function explorar({ lugar, puntos = [], J, E, cam, aviso = () => {}, G = 
   const sub = (t, quien = '') => { const e = document.querySelector('#sub'); if (e) { e.textContent = t; e.dataset.q = quien; e.style.opacity = t ? 1 : 0; } };
   X.dice = (t, quien = '') => { for (const s of Array.isArray(t) ? t : [t]) cola.push([s, quien]); if (tSub <= 0) sigue(); }; const sigue = () => { const s = cola.shift(); if (s) { sub(...s); tSub = Math.max(1.9, s[0].length * .062); } else sub(''); };
   X.calla = () => { cola = []; tSub = 0; sub(''); };
-  hoja.E = E; const abierta = () => { fijoY = J.yaw; fijoP = J.pitch; J.v.set(0, 0, 0); }; X.lee = d => { hoja.papel(d); abierta(); son('desenvainar', { v: .16, r: 2.1 }); }; X.elige = d => { hoja.chapa(d); abierta(); son('golpeSeco', { v: .3, r: 1.4 }); }; X.abreBolsa = () => { hoja.bolsa(); abierta(); son('desenvainar', { v: .16, r: 1.8 }); };
-  X.da = premio => { const r = bolsa.da(premio), t = dicho(r); if (t) { tAv++; aviso(t, 2.6); son('recoger', { v: .5, r: r.balas ? 1.25 : .95 }); } return r; };
+  hoja.E = E; const abierta = () => { fijoY = J.yaw; fijoP = J.pitch; J.v.set(0, 0, 0); }; X.lee = d => { hoja.papel(d); abierta(); son('desenvainar', { v: .16, r: 2.1 }); }; X.elige = d => { hoja.chapa(d); abierta(); son('golpeSeco', { v: .3, r: 1.4 }); }; X.abreBolsa = () => hoja.bolsa();
+  X.da = premio => { const r = bolsa.da(premio), t = dicho(r); if (t) { tAv++; son('recoger', { v: .5, r: r.balas ? 1.25 : .95 }); } return r; };
   X.ruido = (p, m) => { if (X.alRuido) X.alRuido(p, m); else J.ruido = Math.max(J.ruido || 0, m / 9); };
   // ---- hacer
   X.haz = (p, op = p) => {
@@ -64,15 +64,15 @@ export function explorar({ lugar, puntos = [], J, E, cam, aviso = () => {}, G = 
   // ---- con algo abierto, las teclas son de la hoja y no del cuerpo
   const leer = E.leer.bind(E); let antes = {}, quieto = 0; E.leer = g => {
     const T = { ...E.P }, r = leer(g), b = i => !!E.g?.buttons[i]?.pressed, ah = { ab: b(13), ar: b(12), pal: E.mover.y }, abajo = ah.ab && !antes.ab, arriba = ah.ar && !antes.ar, py = Math.abs(ah.pal) > .5 && !(Math.abs(antes.pal || 0) > .5) ? -Math.sign(ah.pal) : 0; antes = ah; if (!G?.jugando) { if (hoja.abierta && E.nuevo.pausa) hoja.cierra(); return r; }
-    if (!hoja.abierta) { if (J.vivo && !X.ocupado && (T.Tab || T.KeyI || abajo)) pide = true; return r; }
-    const n = E.nuevo, d = (T.ArrowDown ? 1 : 0) - (T.ArrowUp ? 1 : 0) + (abajo ? 1 : 0) - (arriba ? 1 : 0) + py; if (--quieto > 0) { /* el mismo botón que la abrió no la cierra */ } else if (n.usar || n.disparar && E.tipo === 'teclado') { hoja.elige(); if (hoja.abierta) quieto = 6; } else if (T.Tab || T.KeyI || n.esquivar || abajo && hoja.abierta !== 'chapa') hoja.cierra(); else if (d) hoja.mueve(d);
+    if (!hoja.abierta) return r;
+    const n = E.nuevo, d = (T.ArrowDown ? 1 : 0) - (T.ArrowUp ? 1 : 0) + (abajo ? 1 : 0) - (arriba ? 1 : 0) + py; if (--quieto > 0) { /* el mismo botón que la abrió no la cierra */ } else if (n.usar || n.disparar && E.tipo === 'teclado') { hoja.elige(); if (hoja.abierta) quieto = 6; } else if (T.Tab || T.KeyI || n.esquivar) hoja.cierra(); else if (d) hoja.mueve(d);
     const pausa = n.pausa; E.nuevo = { pausa }; E.suelto = {}; E.mano = {}; E.mover.x = E.mover.y = E.mirar.x = E.mirar.y = 0; return r;
   };
   addEventListener('keydown', e => { if (e.code === 'Tab' && G?.jugando) e.preventDefault(); });
   let eraAbierta = null;
   X.paso = (dt, simular) => {
     X.dt = dt; for (let i = moviendo.length - 1; i >= 0; i--) { const m = moviendo[i]; m.t += dt; lleva(m, su(C(m.t / m.seg, 0, 1))); if (m.t >= m.seg) moviendo.splice(i, 1); }
-    if (tSub > 0 && !hoja.abierta && (tSub -= dt) <= 0) sigue(); if (!simular) return; if (pide) { pide = false; X.abreBolsa(); } if (hoja.abierta !== eraAbierta) { eraAbierta = hoja.abierta; quieto = 6; } if (hoja.abierta) { J.yaw = fijoY; J.pitch = fijoP; }
+    if (tSub > 0 && !hoja.abierta && (tSub -= dt) <= 0) sigue(); if (!simular) return; if (hoja.abierta !== eraAbierta) { eraAbierta = hoja.abierta; quieto = 6; } if (hoja.abierta) { J.yaw = fijoY; J.pitch = fijoP; }
     // el gesto: te inclinas hacia lo que tocas
     inclina = Math.max(0, inclina - dt * 2.6); const ob = foco || null; if (inclina > .01 && ob) inc.copy(donde(ob)); if (inclina > .01) { h.copy(inc).sub(cam.position); const d = h.length(); if (d > .2 && d < 3) { cam.position.addScaledVector(h.divideScalar(d), .11 * su(C(inclina, 0, 1))); } }
   };
