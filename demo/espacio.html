@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Larga vida al Rey · ¿Cuál es abajo?</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
+<style>
+:root{--crema:#d9cfb6;--ocre:#d79a35}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#020203;color:var(--crema);font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block}
+#menu{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(90deg,rgba(3,4,5,.9),rgba(3,4,5,.35) 60%,transparent)}
+.jugando #menu{display:none}.caja{max-width:35rem}
+h1{font:900 clamp(2.4rem,6vw,4.2rem)/.92 "Arial Black",Impact,sans-serif;margin:0 0 .9rem}
+p{margin:0 0 1.1rem;max-width:38ch}
+button{font:800 1.05rem "Segoe UI",system-ui,sans-serif;color:#17120a;background:var(--ocre);border:0;border-radius:3px;padding:.85rem 2.2rem;cursor:pointer}button:hover{background:#eab04c}button:disabled{background:#4a4a40;color:#b9b19b;cursor:progress}button:focus-visible,input:focus-visible{outline:3px solid var(--crema);outline-offset:3px}
+#barra{height:3px;background:rgba(217,207,182,.2);margin:.9rem 0 0;max-width:16rem}#barra i{display:block;height:100%;background:var(--ocre);transform-origin:0 0;transform:scaleX(0);transition:transform .3s}
+table{border-collapse:collapse;margin:1.1rem 0 .7rem;font-size:.9rem}th,td{text-align:left;padding:.13rem 1.1rem .13rem 0;font-weight:400}tbody th{font-weight:700;color:var(--ocre)}thead th{font-weight:700}
+.op{display:flex;gap:.5rem 1.3rem;flex-wrap:wrap;font-size:.93rem;align-items:center}.op label{display:flex;gap:.45rem;align-items:center}input{accent-color:var(--ocre)}
+#cruz{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;pointer-events:none}.jugando #cruz{opacity:1}#cruz:before{content:"";position:absolute;left:11.5px;top:11.5px;width:3px;height:3px;border-radius:50%;background:rgba(235,228,208,.55)}#cruz:after{content:"";position:absolute;inset:7px;border-radius:50%;border:1.5px solid var(--crema);opacity:0;transform:scale(1.8);transition:.12s}#cruz[data-p=si]:after{opacity:.75;transform:none}#cruz[data-p=cosa]:after{opacity:1;transform:none;border-color:var(--ocre)}
+#aviso{position:fixed;left:50%;bottom:11%;transform:translateX(-50%);max-width:min(44rem,88vw);font-weight:600;text-shadow:0 1px 5px #000,0 0 12px #000;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}#aviso b,#accion b{display:inline-block;min-width:2rem;text-align:center;padding:.02rem .5rem;border-radius:4px;background:var(--crema);color:#17120a;text-shadow:none}
+#sub{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);max-width:min(40rem,86vw);text-align:center;font-size:1.2rem;font-weight:600;color:#ffe3bd;text-shadow:0 1px 3px #000,0 0 14px #000;opacity:0;transition:opacity .15s;pointer-events:none}#sub b{font-size:.86rem;margin-right:.4rem;color:var(--ocre)}
+#accion{position:fixed;left:50%;top:58%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;font-weight:600;text-shadow:0 1px 4px #000;opacity:0;pointer-events:none}body:not(.jugando) :is(#accion,#aviso,#sub){visibility:hidden}
+#negro{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .7s;pointer-events:none}
+#fin{position:fixed;left:50%;top:26%;transform:translateX(-50%);display:grid;gap:.5rem;text-align:center;max-width:min(42rem,90vw);text-shadow:0 1px 6px #000,0 0 18px #000;opacity:0;transition:opacity 1s;pointer-events:none}#fin.on{opacity:1}#fin b{font:900 2rem/1 "Arial Black",Impact,sans-serif}
+#datos{position:fixed;right:12px;top:10px;font:12px/1.4 Consolas,monospace;background:rgba(0,0,0,.55);padding:4px 8px}
+</style>
+<script>if (/[?&]sitio=/.test(location.search)) document.write('<link rel="stylesheet" href="css/menu.css">');      // dentro de la partida, la cara del menú desde el primer fotograma</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas><div id="negro"></div><div id="cruz"></div><div id="aviso" role="status"></div><div id="sub" role="status"></div><div id="accion"><b></b><span></span></div><div id="fin" role="status"></div><div id="datos" hidden></div>
+<main id="menu"><div class="caja">
+  <h1>¿Cuál es abajo?</h1>
+  <p>Hank se ha ido flotando y tú tienes piernas, una cuerda y ocho luces de aire. Aquí no se vuela: solo cambias de rumbo si empujas algo o tiras de algo.</p>
+  <button id="entrar" disabled>Cargando…</button><div id="barra"><i></i></div>
+  <table><thead><tr><td></td><th>Ratón y teclado</th><th>Mando</th></tr></thead><tbody>
+  <tr><th>Saltar</th><td>Mantén Espacio y suelta</td><td>○</td></tr><tr><th>Cuerda</th><td>Clic izq.; mantén para recoger</td><td>R2</td></tr>
+  <tr><th>Dar cuerda, frenar a Hank</th><td>S</td><td>L2</td></tr><tr><th>Trepar</th><td>WASD, agarrado</td><td>Palanca izq.</td></tr>
+  <tr><th>Coger, lanzar, pegar</th><td>Clic der.; mantén para lanzar</td><td>R1</td></tr><tr><th>Usar, atar a alguien</th><td>E</td><td>✕</td></tr>
+  <tr><th>Soltar aire</th><td>R</td><td>□</td></tr><tr><th>Disparar</th><td>Q</td><td>△</td></tr></tbody></table>
+  <div class="op"><label><input id="red" type="checkbox"> Menos movimiento</label><label><input id="asis" type="checkbox"> Saltos asistidos</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label></div>
+</div></main>
+<script type="module">const { pagina } = await import('./js/partida.js'); pagina(); import('./js/espacio_main.js');</script>
+</body>
+</html>

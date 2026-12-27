@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Larga vida al Rey</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
+<style>
+:root{--crema:#d9cfb6;--ocre:#d79a35;--verde:#14241c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#05070b;color:var(--crema);font:400 16px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block}
+#menu{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(20px,5vw,64px);background:linear-gradient(90deg,rgba(5,8,8,.86),rgba(5,8,8,.25) 60%,transparent)}
+.jugando #menu{display:none}.caja{max-width:33rem}
+h1{font:900 clamp(2.4rem,6vw,4.2rem)/.92 "Arial Black",Impact,sans-serif;margin:0 0 .9rem;color:var(--crema)}
+p{margin:0 0 1.1rem;max-width:34ch}
+button{font:800 1.05rem "Segoe UI",system-ui,sans-serif;color:#17120a;background:var(--ocre);border:0;border-radius:3px;padding:.85rem 2.2rem;cursor:pointer}button:hover{background:#eab04c}button:disabled{background:#4a4a40;color:#b9b19b;cursor:progress}button:focus-visible,input:focus-visible{outline:3px solid var(--crema);outline-offset:3px}
+#barra{height:3px;background:rgba(217,207,182,.2);margin:.9rem 0 0;max-width:16rem}#barra i{display:block;height:100%;background:var(--ocre);transform-origin:0 0;transform:scaleX(0);transition:transform .3s}
+table{border-collapse:collapse;margin:1.1rem 0 .7rem;font-size:.9rem}th,td{text-align:left;padding:.13rem 1.1rem .13rem 0;font-weight:400}tbody th{font-weight:700;color:var(--ocre)}thead th{font-weight:700}.nota{font-size:.9rem;max-width:46ch}
+.op{display:flex;gap:1.3rem;flex-wrap:wrap;font-size:.93rem;align-items:center}.op label{display:flex;gap:.45rem;align-items:center}input{accent-color:var(--ocre)}#gpu{font-size:.87rem;margin:1rem 0 0;color:#e8b86a;max-width:46ch}
+#cruz{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px;opacity:0;pointer-events:none}#cruz:before{content:"";position:absolute;left:9.5px;top:9.5px;width:3px;height:3px;border-radius:50%;background:rgba(235,228,208,.85)}#cruz[data-m]:not([data-m=""]):after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 47%,var(--crema) 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,var(--crema) 47% 53%,transparent 53%)}#cruz[data-m=roto]:after{filter:sepia(1) saturate(9) hue-rotate(-28deg)}
+#aviso{position:fixed;left:50%;bottom:11%;transform:translateX(-50%);font-weight:600;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#sub{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);max-width:min(40rem,86vw);text-align:center;font-size:1.2rem;font-weight:600;text-shadow:0 1px 3px #000,0 0 14px #000;opacity:0;transition:opacity .15s;pointer-events:none}
+#sub[data-q=rey]{color:#ff8f86;font-style:italic}#sub[data-q=persona]{color:#ffe3bd}
+#accion{position:fixed;left:50%;top:58%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;font-weight:600;text-shadow:0 1px 4px #000;opacity:0;pointer-events:none}#accion b{min-width:2rem;text-align:center;padding:.12rem .55rem;border-radius:4px;background:var(--crema);color:#17120a;text-shadow:none}#accion i{position:absolute;left:0;bottom:-8px;height:3px;width:100%;background:var(--ocre);transform-origin:0 0;transform:scaleX(0)}
+#vida{position:fixed;left:26px;bottom:24px;display:flex;gap:4px;opacity:0;transition:opacity .4s}#vida i{width:34px;height:5px;background:rgba(217,207,182,.18);overflow:hidden}#vida i:before{content:"";display:block;height:100%;background:var(--crema);transform-origin:0 0;transform:scaleX(var(--k,1))}
+#datos{position:fixed;right:12px;top:10px;font:12px/1.4 Consolas,monospace;background:rgba(0,0,0,.55);padding:4px 8px}
+</style>
+<script>if (/[?&]sitio=/.test(location.search)) document.write('<link rel="stylesheet" href="css/menu.css">');      // dentro de la partida, la cara del menú desde el primer fotograma</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas><div id="cruz" data-m=""></div><div id="aviso" role="status"></div><div id="sub" role="status"></div><div id="accion"><b></b><span></span><i></i></div><div id="vida"><i></i><i></i><i></i><i></i></div><div id="datos" hidden></div>
+<main id="menu"><div class="caja">
+  <h1>El taller de un rey</h1>
+  <p>Un R-7 colgado de su grúa y todo lo que hay en el taller para pararlo. Hay once maneras de que acabe.</p>
+  <button id="entrar" disabled>Cargando…</button><div id="barra"><i></i></div>
+  <table><thead><tr><td></td><th>Ratón y teclado</th><th>Mando</th></tr></thead><tbody>
+  <tr><th>Lado izquierdo</th><td>Clic izq. (F con el arma)</td><td>L1</td></tr><tr><th>Lado derecho</th><td>Clic der. (V con el arma)</td><td>R1</td></tr>
+  <tr><th>Arma o puños</th><td>Q</td><td>△</td></tr><tr><th>Disparar, apuntar</th><td>Clic izq., clic der.</td><td>R2, L2</td></tr>
+  <tr><th>Usar, coger, cortar</th><td>E</td><td>✕</td></tr><tr><th>Lanzar</th><td>G</td><td>↑</td></tr><tr><th>Esquivar</th><td>Espacio</td><td>○</td></tr>
+  <tr><th>Correr, agacharte</th><td>Mayús, C</td><td>L3, R3</td></tr><tr><th>Recargar</th><td>R</td><td>□</td></tr><tr><th>Otro robot</th><td>T</td><td>Share</td></tr></tbody></table>
+  <p class="nota">De lejos sale patada y de cerca, puño. Mantén para pegar fuerte; los dos lados a la vez, empujón.</p>
+  <div class="op"><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label></div>
+  <p id="gpu"></p>
+</div></main>
+<!-- A secas se entra por el menú; con cualquier parámetro, o con «?» solo, la prueba suelta de siempre -->
+<script type="module">if (!location.href.includes('?')) location.replace('menu.html'); else { const q = new URLSearchParams(location.search), { pagina } = await import('./js/partida.js'); pagina(); import(q.has('lugar') ? './js/lugar.js' : q.has('bucle') ? './js/bucle.js' : './js/main.js'); }</script>
+</body>
+</html>

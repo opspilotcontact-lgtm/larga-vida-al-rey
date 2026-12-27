@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Larga vida al Rey</title>
+<link rel="icon" href="assets/menu/icono-64.png"><link rel="preload" as="image" href="assets/menu/apagado.webp"><link rel="preload" as="font" type="font/woff2" href="assets/menu/placa-gruesa.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="assets/menu/placa.woff2" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
+<link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+<!-- lo que bucle.js espera encontrar. #menu es el suyo y aquí no se ve -->
+<canvas id="lienzo"></canvas><div id="cruz" data-m=""></div><div id="aviso" role="status"></div><div id="sub" role="status"></div><div id="accion"><b></b><span></span><i></i></div><div id="vida"><i></i><i></i><i></i><i></i></div><div id="datos" hidden></div><main id="menu" hidden><div class="caja"></div></main>
+<img id="fijo" src="assets/menu/apagado.webp" alt="">
+<main id="ui">
+  <h1 id="rotulo"><img src="assets/menu/rotulo.webp" alt="Larga vida al Rey" width="1188" height="493"></h1>
+  <nav id="placa" aria-label="Menú"><div id="ops"></div><i id="carga" aria-hidden="true"></i></nav>
+</main>
+<div id="telon" aria-hidden="true"></div>
+<script type="module" src="js/menu.js"></script>
+</body>
+</html>

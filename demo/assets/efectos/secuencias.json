@@ -1,0 +1,79 @@
+{
+ "capas": 242,
+ "flujo": {
+  "lado": 64,
+  "col": 16
+ },
+ "sec": {
+  "denso": {
+   "n": 32,
+   "lado": 128,
+   "col": 8,
+   "planos": 2,
+   "capa": 0,
+   "flujo": 0.01899,
+   "fps": 9,
+   "bucle": true
+  },
+  "fino": {
+   "n": 32,
+   "lado": 128,
+   "col": 8,
+   "planos": 2,
+   "capa": 32,
+   "flujo": 0.05059,
+   "fps": 9,
+   "bucle": true
+  },
+  "jiron": {
+   "n": 32,
+   "lado": 128,
+   "col": 8,
+   "planos": 2,
+   "capa": 64,
+   "flujo": 0.04765,
+   "fps": 9,
+   "bucle": true
+  },
+  "llama": {
+   "n": 32,
+   "lado": 128,
+   "col": 8,
+   "planos": 3,
+   "capa": 96,
+   "flujo": 0.07007,
+   "fps": 17,
+   "bucle": true
+  },
+  "fuego": {
+   "n": 64,
+   "lado": 128,
+   "col": 8,
+   "planos": 3,
+   "capa": 128,
+   "flujo": 0.03588,
+   "fps": 30,
+   "bucle": true
+  },
+  "grande": {
+   "n": 25,
+   "lado": 384,
+   "col": 5,
+   "planos": 3,
+   "capa": 192,
+   "flujo": 0.06549,
+   "fps": 17,
+   "bucle": false
+  },
+  "chica": {
+   "n": 25,
+   "lado": 208,
+   "col": 5,
+   "planos": 3,
+   "capa": 217,
+   "flujo": 0.04137,
+   "fps": 17,
+   "bucle": false
+  }
+ }
+}
