@@ -1,7 +1,12 @@
 // Lo que solo hace la calle: cielo, polvo o lluvia, cristales, óxido de los caídos, pilotos que respiran y los sitios que se pueden registrar.
 import * as THREE from 'three';
+import { vivir } from './calle_viva.js';
+import { bolsa } from './bolsa.js';
 const V3 = THREE.Vector3, C = THREE.MathUtils.clamp;
 export const titulo = 'La calle', texto = 'Aquí vivía gente. Todavía se nota de quién es cada cosa.', nota = '', principal = 'centro', suelo = 'suelo', estados = ['c'], lejos = 220;
+// En la calle se lleva el arma: la partida abre la dirección sin decirlo, así que se dice aquí, antes de que lugar.js la lea. &pelea=no para pasear sin nadie rondando
+export const peleas = { ronda: () => import('./calle_ronda.js') };
+if (typeof location !== 'undefined') { const q = new URLSearchParams(location.search); if (q.get('lugar') === 'calle' && !q.has('pelea')) { q.set('pelea', 'ronda'); history.replaceState(history.state, '', '?' + q); } }
 export const inicio = { p: [-13.7, 0, 1], yaw: -Math.PI / 2 }, menu = { de: [-16.9, 1.75, .6], a: [9, 1, 1.6], lente: 18.5 }, brillo = { strength: .05, radius: .5, threshold: 2.2 };
 export const bruma = { densidad: .0075, color: [.95, .97, 1], luz: .75, largo: 57, techo: 12.7 };
 export const exposicion = .84;
@@ -50,10 +55,12 @@ async function leerGrano(n) {
   const t = new THREE.DataTexture(s, w, w); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
+let mundo = null;
 /** lo que hay que tener antes de montar nada: el cielo y el grano */
-export async function cargar({ R, info }) { const ns = Object.keys(GRANOS), gr = Promise.all(ns.map(leerGrano)).then(v => Object.fromEntries(v.map((t, i) => [ns[i], t]))); if (!info.cielo) return { grano: await gr }; const t = await new THREE.TextureLoader().loadAsync(R + 'cielo.webp'); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { cielo: t, grano: await gr }; }
+export async function cargar({ R, info }) { mundo = await fetch('assets/mundo/mundo.json').then(r => r.json()); const ns = Object.keys(GRANOS), gr = Promise.all(ns.map(leerGrano)).then(v => Object.fromEntries(v.map((t, i) => [ns[i], t]))); if (!info.cielo) return { grano: await gr }; const t = await new THREE.TextureLoader().loadAsync(R + 'cielo.webp'); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { cielo: t, grano: await gr }; }
 
-export function crear({ G, nave, scene, info, luz, mov, J, cam, alta, previo, aviso, E }) {
+export function crear(ctx) {
+  const { G, nave, scene, info, luz, mov, J, cam, alta, previo, aviso, E } = ctx;
   const fuera = [];
   if (previo.cielo) {
     const { k, abajo } = info.cielo, b = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: previo.cielo }, k: { value: k }, uK: { value: 1 } }, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
@@ -68,13 +75,18 @@ export function crear({ G, nave, scene, info, luz, mov, J, cam, alta, previo, av
   // el suelo tiene relieve: la calzada baja hacia la rígola y la acera sube. El jugador anda en llano y la vista lo acompaña
   const W = 200, H = 60, X0 = -25, Z0 = -7.5, cel = .25, alt = new Float32Array(W * H).fill(-9); for (const m of nave.children) if (m.userData.grupo === suelo) { const a = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i += 3) { const [A, B, D] = [0, 1, 2].map(k => { const q = ix.getX(i + k); return [(a.getX(q) - X0) / cel - .5, (a.getZ(q) - Z0) / cel - .5, a.getY(q)]; }), det = (B[1] - D[1]) * (A[0] - D[0]) + (D[0] - B[0]) * (A[1] - D[1]); if (Math.abs(det) < 1e-9) continue; for (let z = Math.max(0, Math.floor(Math.min(A[1], B[1], D[1]))); z <= Math.min(H - 1, Math.max(A[1], B[1], D[1])); z++) for (let x = Math.max(0, Math.floor(Math.min(A[0], B[0], D[0]))); x <= Math.min(W - 1, Math.max(A[0], B[0], D[0])); x++) { const u = ((B[1] - D[1]) * (x - D[0]) + (D[0] - B[0]) * (z - D[1])) / det, v = ((D[1] - A[1]) * (x - D[0]) + (A[0] - D[0]) * (z - D[1])) / det; if (u > -.01 && v > -.01 && u + v < 1.01) alt[z * W + x] = Math.max(alt[z * W + x], u * A[2] + v * B[2] + (1 - u - v) * D[2]); } } }
   const pisar = (x, z) => { const i = (x - X0) / cel | 0, j = (z - Z0) / cel | 0, h = i >= 0 && j >= 0 && i < W && j < H ? alt[j * W + i] : -9; return h > -1 ? h : .065; };
-  return {
+  // lo ya terminado (se llamó a la puerta) vuelve a estar por mirar: ha pasado gente
+  if (bolsa.lugar('calle').hechos.meta) bolsa.rehaz('calle'); const X = G.explora = vivir(ctx, mundo), yo = {
+    alojados: async () => { await Promise.all([X.llega(), X.ronda?.()]).catch(e => console.warn('calle sin gente:', e.message)); await G.renderer.compileAsync(scene, cam); },
     sitios, pisar, ocultarEspejo: [polvo],
     /** el sitio que piden las manos, si lo hay cerca y a la vista. Sin rótulo hasta que tenga texto; la mecánica la pone quien toque: DEMO.propio.sitio() */
     sitio() { cam.getWorldPosition(ojo); dir.set(0, 0, -1).applyQuaternion(cam.quaternion); let m = null, d0 = .9; for (const s of sitios) { h.copy(s.p).sub(ojo); const d = h.length(); if (d > 2.1) continue; const c = h.dot(dir) / d; if (c > d0) { d0 = c; m = s; } } return m; },
     paso(dt, simular, t) {
-      const on = G.vista || t % 2 < .28 ? 1 : .06; bri.forEach(([, , o], i) => { if (i < 4) { caj.setFromObject(o).getCenter(h); PIL.uPil.value[i].set(h.x, h.y, h.z, on * .45); } }); for (const [b, l] of bri) { const v = luz.nivel['piloto_' + b]; for (const m of l) m.emissiveIntensity = on * 40; if (v !== undefined) luz.poner('piloto_' + b, on); }
+      X.paso(dt, simular, t); const on = G.vista || t % 2 < .28 ? 1 : .06; bri.forEach(([, , o], i) => { if (i < 4) { caj.setFromObject(o).getCenter(h); PIL.uPil.value[i].set(h.x, h.y, h.z, on * .45); } }); for (const [b, l] of bri) { const v = luz.nivel['piloto_' + b]; for (const m of l) m.emissiveIntensity = on * 40; if (v !== undefined) luz.poner('piloto_' + b, on); }
       cam.getWorldPosition(polvo.material.uniforms.c.value); polvo.material.uniforms.t.value = t; luz.en(polvo.material.uniforms.c.value, aire); polvo.material.uniforms.col.value.copy(aire.rgb).multiplyScalar(1.1);
     }
   };
+  X.pegar(yo); const casa = sitios.find(q => q.n === 'puerta de Sarah')?.p || new V3(9, 1.2, 6.4); let llamo = false;      // sin partida delante, llamar también contesta
+  X.meta(() => { if (llamo || Math.abs(J.pos.x - casa.x) > 1.1 || casa.z - J.pos.z > 1.9 || Math.cos(J.yaw) > -.4) return null; if (E.nuevo.usar) { llamo = true; for (const en of [0, .24]) ctx.SO.son('golpeSeco', { v: .6, r: 1.25, en }); aviso('Has llamado', 3); } return { texto: 'Llamar' }; });
+  return yo;
 }

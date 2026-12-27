@@ -1,12 +1,12 @@
 // Lo que solo hace La Corona: la vidriera que tiñe la luna, el fuego del brasero, la Tierra a oscuras por el hueco del techo, alturas que se pisan,
-// las vitrinas de manivela y todo lo que se suelta o se cae. La pelea NO está aquí: sus puntos y medidas, en docs/produccion/corona.md §12.
+// las vitrinas de manivela y todo lo que se suelta o se cae. La pelea contra El Rey está en corona_rey.js; sus puntos y medidas, en docs/produccion/corona.md §12.
 import * as THREE from 'three';
 import { marca } from './marca.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, C = THREE.MathUtils.clamp, ss = x => { x = C(x, 0, 1); return x * x * (3 - 2 * x); };
 export const titulo = 'La Corona', texto = 'Un desguace entero, en órbita. En el centro no está el trono: está la cena.', nota = '', principal = 'nave', suelo = 'suelo', lejos = 90;
 export const inicio = { p: [0, 0, 24], yaw: 0 }, menu = { de: [0, 1.65, 8.4], a: [0, 2, -7], lente: 17.5 }, bruma = { densidad: .016, color: [.9, .92, 1], luz: 1, largo: 34, techo: 9 };
 export const brillo = { strength: .1, radius: .55, threshold: 2.2 }, exposicion = 1.12, grano = .35, brilla = {}, grupoDe = () => '', unaPasada = true, trocear = 6, tapan = [], sinEspejo = [], sombraViva = { alcance: 5, ritmo: 2 };
-export const agua = {};
+export const agua = {}, peleas = { rey: () => import('./corona_rey.js') };
 const EMI = 8;      // la emisión se coció dividida entre ocho (corona.py)
 
 /** alto del suelo en cualquier punto: tres escalones del estrado, la rampa, la galería y su escalera. Metros, ejes del juego */

@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { ultra } from './ultra.js';
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1., 1.); }';
 
 // Haces: a media resolución, camina por cada rayo de cámara y pregunta al mapa de sombras si ahí llega la luna o el flexo
@@ -57,5 +58,8 @@ export function montar(renderer, scene, camera, L, calidad) {
   ao.overrideVisibility = function () { const c = this._visibilityCache; scene.traverse(o => { c.set(o, o.visible); if (o.isPoints || o.isLine || o.isSprite || o.userData.sinAO) o.visible = false; }); renderer.shadowMap.autoUpdate = false; }; const restaura = ao.restoreVisibility; ao.restoreVisibility = function () { restaura.call(this); renderer.shadowMap.autoUpdate = true; }; co.addPass(ao);   // las sombras ya están hechas en esta imagen: repetirlas costaba el doble y borraba de los haces lo que solo da sombra
   const ha = new Haces(camera, L.luna, L.flexo, () => ao.normalRenderTarget.depthTexture); co.addPass(ha);
   const bl = new UnrealBloomPass(new THREE.Vector2(2, 2), .26, .72, 1.15); co.addPass(bl); const fin = new Final(ha); co.addPass(fin);
-  return { co, fin: fin.m.uniforms, ao, ha, bl, tam(w, h, pr) { co.setPixelRatio(pr); co.setSize(w, h); } };
+  const P = { co, fin: fin.m.uniforms, ao, ha, bl, tam(w, h, pr) { co.setPixelRatio(pr); co.setSize(w, h); } };
+  // de momento Ultra solo donde va holgada (laboratorio y bucle); en los lugares y el espacio se queda como Alta
+  if (calidad === 'ultra' && !/[?&]lugar=|espacio\.html/.test(location.href)) ultra(P, renderer, scene);
+  return P;
 }

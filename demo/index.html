@@ -37,10 +37,10 @@ table{border-collapse:collapse;margin:1.1rem 0 .7rem;font-size:.9rem}th,td{text-
   <tr><th>Usar, coger, cortar</th><td>E</td><td>✕</td></tr><tr><th>Lanzar</th><td>G</td><td>↑</td></tr><tr><th>Esquivar</th><td>Espacio</td><td>○</td></tr>
   <tr><th>Correr, agacharte</th><td>Mayús, C</td><td>L3, R3</td></tr><tr><th>Recargar</th><td>R</td><td>□</td></tr><tr><th>Otro robot</th><td>T</td><td>Share</td></tr></tbody></table>
   <p class="nota">De lejos sale patada y de cerca, puño. Mantén para pegar fuerte; los dos lados a la vez, empujón.</p>
-  <div class="op"><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label></div>
+  <div class="op"><label><input type="radio" name="calidad" value="ultra"> Ultra</label><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label></div>
   <p id="gpu"></p>
 </div></main>
 <!-- A secas se entra por el menú; con cualquier parámetro, o con «?» solo, la prueba suelta de siempre -->
-<script type="module">if (!location.href.includes('?')) location.replace('menu.html'); else { const q = new URLSearchParams(location.search), { pagina } = await import('./js/partida.js'); pagina(); import(q.has('lugar') ? './js/lugar.js' : q.has('bucle') ? './js/bucle.js' : './js/main.js'); }</script>
+<script type="module">if (!location.href.includes('?')) location.replace('menu.html'); else { const q = new URLSearchParams(location.search), { pagina } = await import('./js/partida.js'); if (q.has('cierre')) document.querySelector('#menu').style.visibility = 'hidden'; pagina(); await window.PARTIDA?.paso?.arranca; import(q.has('lugar') ? './js/lugar.js' : q.has('bucle') ? './js/bucle.js' : './js/main.js'); if (q.has('cierre')) import('./js/cierre.js').then(m => m.calle()); }</script>
 </body>
 </html>

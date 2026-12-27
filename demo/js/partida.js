@@ -1,5 +1,6 @@
 // La partida: los sitios y su orden, lo que se guarda, y lo que es igual en todos (ajustes, pausa y cierre a negro). Cada sitio es su propia página: al pasar de una a otra la gráfica se vacía entera.
 // La usan menu.js, index.html y espacio.html. Con ?sitio=<id> la página forma parte de la partida; sin él es la prueba suelta de siempre, con los ajustes puestos. Cómo se añade un sitio: docs/produccion/partida.md
+import { paso, tienePaso, videoDe } from './paso.js';
 import { MOVIL, hayMando } from './movil.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), raiz = document.documentElement, cuerpo = document.body, dormir = ms => new Promise(r => setTimeout(r, ms));
 export const lee = (k, d) => { try { return localStorage.getItem('demo.' + k) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('demo.' + k, v); } catch { /* sin almacenamiento */ } }, num = (k, d) => { const v = parseFloat(lee(k, d)); return Number.isFinite(v) ? v : d; }, lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -12,19 +13,20 @@ export const SITIOS = [
   { id: 'laboratorio', nombre: 'Laboratorio', hora: '3:52', cap: 2, url: 'index.html?enemigo=r7',
     acaba(G, m, dt) { if (!G.final || G.final === 'caes' || !G.J.vivo) { m.t = 0; return false; } m.t += dt; return m.t > 4.5 && !G.V.hablando || m.t > 11; },
     trae: ['assets/r7.glb', 'assets/arma.glb', 'assets/manos.glb', 'assets/cuerpo.glb'] },
-  { id: 'cuartel', nombre: 'Cuartel', hora: '5:42', cap: 4, url: 'index.html?lugar=cuartel', pista: 'La nave está en el hangar, al fondo del patio', acaba: G => G.nave4 && G.J.pos.x > 11.2 && Math.abs(G.J.pos.z + 4.35) < 1.6,
+  { id: 'cuartel', nombre: 'Cuartel', hora: '5:42', cap: 4, url: 'index.html?lugar=cuartel', acaba: G => G.nave4 && G.J.pos.x > 11.2 && Math.abs(G.J.pos.z + 4.35) < 1.6,
     trae: ['fijo.glb', 'lugar.json', 'luz_aire.webp', 'luz_m_luna.webp', 'luz_m_cielo.webp'].map(n => 'assets/lugares/cuartel/' + n) },
   { id: 'espacio', nombre: 'Campo de rocas', hora: '6:06', cap: 5, url: 'espacio.html', acaba: G => G.amarre?.est === 'fin' && G.amarre.tf > 8,
     trae: ['nave.glb', 'luz.webp', 'sitios.glb', 'cosas.glb', 'manos.glb', 'tierra.webp', 'regolito.webp', 'rotulos.webp'].map(n => 'assets/espacio/' + n) },
-  { id: 'carguero', nombre: 'Carguero', hora: '6:20', cap: 5, url: 'index.html?lugar=carguero', pista: 'La esclusa está al fondo', acaba: G => G.J.pos.z < -31.4,
+  { id: 'carguero', nombre: 'Carguero', hora: '6:20', cap: 5, url: 'index.html?lugar=carguero', acaba: G => G.J.pos.z < -31.4,
     trae: ['fijo.glb', 'gente.glb', 'lugar.json', 'luz_aire.webp'].map(n => 'assets/lugares/carguero/' + n) },
-  { id: 'calle', nombre: 'Calle', hora: '9:10', cap: 6, url: 'index.html?lugar=calle&estado=c', pista: 'La casa de Dave está al otro lado de la calle, detrás de la furgoneta',
+  { id: 'calle', nombre: 'Calle', hora: '9:10', cap: 6, url: 'index.html?lugar=calle&estado=c',
     empieza(G, m) { const p = G.info.puntos_uso.find(q => q.n === 'puerta de Sarah')?.pos || [9, 1.2, 6.4], { J, E } = G; G.propio.accion = () => { if (m.fin || Math.abs(J.pos.x - p[0]) > 1.1 || p[2] - J.pos.z > 1.9 || Math.cos(J.yaw) > -.4) return null; if (E.nuevo.usar) { m.fin = true; for (const en of [0, .24]) G.SO.son('golpeSeco', { v: .6, r: 1.25, en }); } return { texto: 'Llamar' }; }; },
     acaba: (G, m, dt) => m.fin && (m.t += dt) > .8,
     trae: ['assets/lugares/calle/comun.glb', 'assets/lugares/calle/c/fijo.glb', 'assets/lugares/calle/c/lugar.json', 'assets/lugares/calle/c/luz_m_cielo.webp', 'assets/lugares/detalle/asfalto.webp', 'assets/lugares/detalle/ladrillo.webp'] },
-  { id: 'corona', nombre: 'La Corona', hora: '3:12', cap: 8, url: 'index.html?lugar=corona', pista: 'El trono está al fondo',      // sin pelea todavía: se acaba al quedarse un momento ante el trono
-    acaba(G, m, dt) { const p = G.J.pos; m.t = Math.hypot(p.x, p.z + 6.2) < 1.3 ? (m.t || 0) + dt : 0; return m.t > 5; },
-    trae: ['fijo.glb', 'lugar.json', 'luz_aire.webp', 'luz_m_luna.webp', 'luz_m_brasero.webp'].map(n => 'assets/lugares/corona/' + n) }
+  { id: 'corona', nombre: 'La Corona', hora: '3:12', cap: 8, url: 'index.html?lugar=corona&pelea=rey',
+    acaba(G, m, dt) { m.t = G.final && G.final !== 'caes' && G.J.vivo ? (m.t || 0) + dt : 0; return m.t > 5; },
+    trae: ['fijo.glb', 'lugar.json', 'luz_aire.webp', 'luz_m_luna.webp', 'luz_m_brasero.webp'].map(n => 'assets/lugares/corona/' + n) },
+  { id: 'bucle', nombre: 'Las 3:12', hora: '3:12', cap: 8, url: 'index.html?bucle=final', acaba: G => !!G.cerrado }
 ];
 const sitioDe = id => SITIOS.find(s => s.id === id) || null; export const siguiente = id => SITIOS[SITIOS.findIndex(s => s.id === id) + 1] || null;
 const direccion = s => s ? s.url + (s.url.includes('?') ? '&' : '?') + 'sitio=' + s.id : 'menu.html';
@@ -61,7 +63,7 @@ export function interfaz(M, h) {
   /** jugando: la calidad no se puede cambiar sin volver a cargar */
   function ajustes(jugando) {
     abreHoja('Ajustes', 'ajustes'); let c = 0, n = 0; const parte = t => { const e = document.createElement('h3'); e.textContent = `${++c} · ${t}`; clau.append(e); n = 0; }, f = (r, k, i) => fila(`${c}.${++n}`, r, k, i), sino = [[true, 'Sí'], [false, 'No']], por = x => x.toFixed(2).replace('.', ',');
-    parte('Imagen'); f('Calidad', elige('Calidad', [['alta', 'Alta'], ['media', 'Media']], op.calidad || 'alta', v => { op.calidad = v; pon('calidad', v); }), jugando || MOVIL); f('Brillo', escala('Brillo', .6, 1.6, .05, op.brillo, v => { op.brillo = v; pon('brillo', v); aplica(); }));
+    parte('Imagen'); f('Calidad', elige('Calidad', [['ultra', 'Ultra'], ['alta', 'Alta'], ['media', 'Media']], op.calidad || 'alta', v => { op.calidad = v; pon('calidad', v); }), jugando || MOVIL); f('Brillo', escala('Brillo', .6, 1.6, .05, op.brillo, v => { op.brillo = v; pon('brillo', v); aplica(); }));
     parte('Sonido'); f('General', escala('Volumen general', 0, 1, .05, op.vol, v => { op.vol = v; pon('vol', v); aplica(); })); f('Música', escala('Volumen de la música', 0, 1, .05, op.musica, v => { op.musica = v; pon('vol.musica', v); aplica(); })); f('Voces', escala('Volumen de las voces', 0, 1, .05, op.voces, v => { op.voces = v; pon('vol.voces', v); aplica(); }));
     parte('Subtítulos'); f('Subtítulos', elige('Subtítulos', sino, op.sub, v => { op.sub = v; pon('sub', +v); aplica(); })); f('Tamaño', elige('Tamaño de los subtítulos', [[1, 'Normal'], [1.3, 'Grande'], [1.65, 'Enorme']], op.subTam, v => { op.subTam = v; pon('sub.tam', v); aplica(); }));
     parte('Mandos'); f('Sensibilidad', escala('Sensibilidad', .3, 2.5, .05, op.sens, v => { op.sens = v; pon('sens', v); aplica(); }, por)); f('Invertir eje', elige('Invertir el eje vertical', sino, op.inv, v => { op.inv = v; pon('invertir', +v); aplica(); })); f('Vibración', elige('Vibración', sino, op.vib, v => { op.vib = v; pon('vibracion', +v); aplica(); if (v) tiembla(.5, .3, 140); })); f('Acciones largas', elige('Acciones largas', [[false, 'Dejar pulsado'], [true, 'Alternar']], op.alterna, v => { op.alterna = v; pon('mantener', +!v); aplica(); }));
@@ -99,7 +101,7 @@ const corte = {
   quita() { this.el.classList.remove('ya', 'tarda', 'lista'); this.el.offsetWidth; this.el.classList.remove('on'); }
 };
 /** Cierra a negro con el nombre del destino, guarda y cambia de página. destino null: al menú. para(): lo que haya que callar o parar cuando ya no se ve */
-export async function viaja(destino, { para, guarda = true } = {}) { if (guarda) { if (destino) guardado.entra(destino.id); else guardado.acaba(); } corte.pon(destino); await dormir(650); para?.(); document.exitPointerLock?.(); await dormir(destino ? 550 : 150); location.href = direccion(destino); }
+export async function viaja(destino, { para, guarda = true } = {}) { if (guarda) { if (destino) guardado.entra(destino.id); else guardado.acaba(); } corte.pon(tienePaso(destino?.id) ? null : destino); await dormir(650); para?.(); document.exitPointerLock?.(); await dormir(destino ? 550 : 150); location.href = direccion(destino); }
 /** Al irse de la página se devuelve la gráfica: si no, el navegador guarda la página entera en la reserva, con su contexto, por si vuelves atrás */
 export const sueltaGrafica = G => { addEventListener('pagehide', () => { G.manual = true; try { G.renderer.forceContextLoss(); } catch { /* ya perdida */ } }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); };
 
@@ -120,36 +122,40 @@ export async function pagina() {
 /** Un sitio de la partida: negro con su nombre, espera, juego, pausa, final y el siguiente */
 function sala(S) {
   const M = window.PARTIDA = { estado: 'carga', sitio: S.id, manual: false, m: { t: 0 }, tiempos: { llega: Math.round(performance.now()) } }, sig = siguiente(S.id), T0 = performance.now(); let G, U, aplica, raton = false; guardado.entra(S.id);
-  hojaDe(EN_SITIO); cuerpo.insertAdjacentHTML('beforeend', '<div id="pista" role="status"></div><main id="ui" hidden><nav id="placa" aria-label="Pausa"><div id="ops"></div></nav></main>'); corte.pon(S, true); const el = corte.el, espera = el.lastChild;
+  hojaDe(EN_SITIO); cuerpo.insertAdjacentHTML('beforeend', '<div id="pista" role="status"></div><main id="ui" hidden><nav id="placa" aria-label="Pausa"><div id="ops"></div></nav></main>'); corte.pon(S, true); const conM = () => { try { return sessionStorage.getItem('demo.mando') === '1'; } catch { return false; } }, PA = M.paso = paso(S.id, { vol: op.vol, movil: MOVIL, acaba: () => solo(), salta: m => comienza(m) }); const el = corte.el, espera = el.lastChild;
   const papel = () => { espera.innerHTML = `<header>${LAZARO}<h2>Mandos</h2></header>`; espera.append(tabla()); };
   const barra = setInterval(() => { const q = $('#barra i')?.style.transform.match(/[\d.]+/), i = el.querySelector('.hilo'); if (q && i) i.style.transform = `scaleX(${q[0]})`; if (performance.now() - T0 > 1200 && !el.classList.contains('tarda')) { papel(); el.classList.add('tarda'); } }, 100);
   const son = (n, v, r = 1) => { if (G?.SO?.ctx?.()?.state === 'running') G.SO.son?.(n, { v, r }); }, ui = $('#ui'), callar = () => { M.callado = true; aplica?.(); };
-  U = interfaz(M, { son, aplica: () => aplica?.(), seguir: () => seguir(), activo: () => M.estado === 'pausa' || M.estado === 'fallo', tecla: e => { if (M.estado === 'espera') { if (!e.repeat && !/^(Alt|Meta|Control|F\d)/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); comienza(); } return true; } if (M.estado === 'juego' && e.code === 'Escape') { pausa(); return true; } return false; }, boton: () => { if (M.estado !== 'espera') return false; comienza(true); return true; } });
+  const enPaso = () => (M.estado === 'carga' || M.estado === 'espera') && (PA?.estado === 'baja' || PA?.estado === 'va');
+  U = interfaz(M, { son, aplica: () => aplica?.(), seguir: () => seguir(), activo: () => M.estado === 'pausa' || M.estado === 'fallo', tecla: e => { if (enPaso()) { if (!e.repeat && !/^(Alt|Meta|Control|F\d)/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); PA.toca(); } return true; } if (M.estado === 'espera') { if (!e.repeat && !/^(Alt|Meta|Control|F\d)/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); comienza(); } return true; } if (M.estado === 'juego' && e.code === 'Escape') { pausa(); return true; } return false; }, boton: () => { if (enPaso()) { PA.toca(true); return true; } if (M.estado !== 'espera') return false; comienza(true); return true; } });
+  /** acabado el paso y cargado el sitio, se entra sin pulsar nada: en el móvil, con mando, o si acabas de pulsar (el ratón solo se cede tras una pulsación) */
+  const solo = () => { if (M.estado === 'espera' && PA?.estado === 'fondo' && (MOVIL || conM() || navigator.userActivation?.isActive)) comienza(!MOVIL && !navigator.userActivation?.isActive); };
   const salir = () => { M.estado = 'corte'; ui.hidden = true; callar(); viaja(null, { guarda: false }); };
 
   // ---- el ratón: el navegador solo lo cede tras una pulsación, y al soltarlo con Escape tarda algo más de un segundo en volver a cederlo
   let quedan = 0; const atrapa = (n = 5) => { quedan = n; const l = $('#lienzo'); if (!raton || document.pointerLockElement || M.estado !== 'juego') return; const pide = o => { try { return Promise.resolve(l.requestPointerLock(o)); } catch (e) { return Promise.reject(e); } }; pide({ unadjustedMovement: true }).catch(() => pide()).catch(() => { if (quedan > 0) setTimeout(atrapa, 500, quedan - 1); }); };
-  addEventListener('pointerdown', e => { if (M.estado === 'espera') { e.preventDefault(); comienza(); } else if (M.estado === 'juego' && e.pointerType === 'mouse' && !document.pointerLockElement) { raton = true; atrapa(); } }, true);
+  addEventListener('pointerdown', e => { if (enPaso()) { e.preventDefault(); PA.toca(); } else if (M.estado === 'espera') { e.preventDefault(); comienza(); } else if (M.estado === 'juego' && e.pointerType === 'mouse' && !document.pointerLockElement) { raton = true; atrapa(); } }, true);
   function comienza(conMando = false) {
-    if (M.estado !== 'espera' || MOVIL && (!hayMando() || innerHeight > innerWidth)) return; M.estado = 'juego'; raton = !conMando && matchMedia('(pointer: fine)').matches; M.tiempos.empieza = Math.round(performance.now()); document.activeElement?.blur();
-    $('#entrar').onclick(); calma(); G.manual = false; S.empieza?.(G, M.m); setTimeout(() => { const a = $('#aviso'); if (/capturar el rat/.test(a.textContent)) a.textContent = ''; atrapa(); }, 350); setTimeout(() => corte.quita(), 140); if (S.pista) { const p = $('#pista'); p.textContent = S.pista; setTimeout(() => p.classList.add('on'), 1500); setTimeout(() => p.classList.remove('on'), 8000); }
+    if (M.estado !== 'espera' || MOVIL && (!hayMando() || innerHeight > innerWidth)) return; M.estado = 'juego'; try { sessionStorage.setItem('demo.mando', conMando ? '1' : '0'); } catch { /* sin guardar */ } raton = !conMando && matchMedia('(pointer: fine)').matches; M.tiempos.empieza = Math.round(performance.now()); document.activeElement?.blur();
+    $('#entrar').onclick(); calma(); G.manual = false; S.empieza?.(G, M.m); setTimeout(() => { const a = $('#aviso'); if (/capturar el rat/.test(a.textContent)) a.textContent = ''; atrapa(); }, 350); setTimeout(() => { corte.quita(); PA?.quita(); }, 140); if (S.pista) { const p = $('#pista'); p.textContent = S.pista; setTimeout(() => p.classList.add('on'), 1500); setTimeout(() => p.classList.remove('on'), 8000); }
     setTimeout(adelanta, 5000);
   }
   /** mientras juegas se baja lo que pesa del siguiente */
-  async function adelanta() { for (const f of sig?.trae || []) { if (M.estado === 'corte') return; try { await (await fetch(f, { priority: 'low' })).blob(); } catch { /* ya se bajará al llegar */ } } M.adelantado = true; }
+  async function adelanta() { for (const f of [videoDe(sig?.id), ...sig?.trae || []].filter(Boolean)) { if (M.estado === 'corte') return; try { await (await fetch(f, { priority: 'low' })).blob(); } catch { /* ya se bajará al llegar */ } } M.adelantado = true; }
   /** el botón con el que se entra o se sigue no llega al juego como un golpe o una esquiva */
   const calma = () => { G.jugar(true); G.E.alPausa = null; G.E.leer(G.mando); G.E.alPausa = pausa; };
   function pausa() { if (M.estado !== 'juego') return; M.estado = 'pausa'; U.traga(); G.manual = true; G.jugar(false); document.exitPointerLock?.(); cuerpo.classList.add('en-pausa'); ui.hidden = false; U.chapa([['sigue', 'Continuar', seguir], ['mandos', 'Mandos', U.mandos], ['ajustes', 'Ajustes', () => U.ajustes(true)], ['salir', 'Menú', salir]]); G.SO?.ctx?.()?.suspend(); }
   function seguir() { if (M.estado !== 'pausa') return; if (U.panel !== 'chapa') U.quitaHoja(); ui.hidden = true; cuerpo.classList.remove('en-pausa'); document.activeElement?.blur(); G.SO?.ctx?.()?.resume(); M.estado = 'juego'; if (!M.conMando && matchMedia('(pointer: fine)').matches) raton = true; else if (M.conMando) raton = false; calma(); G.manual = false; atrapa(); }
   function termina() { M.estado = 'corte'; callar(); viaja(sig, { para: () => { G.manual = true; } }); }
+  let mudas = PA ? setInterval(() => U.pasoMando(), 60) : 0;      // con el paso en pantalla el mando ya cuenta, aunque el sitio no haya cargado
   M.pausa = pausa; M.seguir = seguir; M.termina = termina; M.comienza = comienza;
 
-  M.falla = () => { clearInterval(barra); M.estado = 'fallo'; el.firstChild.replaceChildren(); espera.replaceChildren(); ui.hidden = false; U.chapa([['otra', 'Volver a cargar', () => location.reload()], ['salir', 'Menú', salir]]); };
+  M.falla = () => { clearInterval(barra); PA?.quita(); M.estado = 'fallo'; el.firstChild.replaceChildren(); espera.replaceChildren(); ui.hidden = false; U.chapa([['otra', 'Volver a cargar', () => location.reload()], ['salir', 'Menú', salir]]); };
   M.entra = async (g, ap) => {
     G = g; aplica = ap; G.manual = true; G.jugar(false); M.tiempos.listo = Math.round(performance.now()); clearInterval(barra); G.E.quita = ['otro']; G.E.alPausa = pausa;      // «otro» cambia de robot o apaga los tubos: es de las pruebas
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { if (M.estado !== 'juego') document.exitPointerLock(); } else if (M.estado === 'juego' && raton) pausa(); });
-    await dormir(Math.max(0, 900 - (performance.now() - T0))); if (!espera.children.length) papel(); el.classList.remove('tarda'); el.classList.add('lista'); M.estado = 'espera';
-    let prev = performance.now(); const vuelta = () => { requestAnimationFrame(vuelta); const a = performance.now(), dt = Math.min(.05, (a - prev) / 1000); prev = a; U.pasoMando(); if (M.estado === 'juego' && !G.manual) { if (S.acaba?.(G, M.m, dt)) termina(); else if (!G.jugando) pausa(); } }; vuelta();
+    await dormir(Math.max(0, 900 - (performance.now() - T0))); if (!espera.children.length) papel(); el.classList.remove('tarda'); el.classList.add('lista'); M.estado = 'espera'; PA?.entra(); if (M.estado === 'espera') solo();
+    let prev = performance.now(); const vuelta = () => { requestAnimationFrame(vuelta); if (mudas) { clearInterval(mudas); mudas = 0; } const a = performance.now(), dt = Math.min(.05, (a - prev) / 1000); prev = a; U.pasoMando(); if (M.estado === 'juego' && !G.manual) { if (S.acaba?.(G, M.m, dt)) termina(); else if (!G.jugando) pausa(); } }; vuelta();
   };
   return M;
 }

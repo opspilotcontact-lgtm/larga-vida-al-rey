@@ -36,8 +36,8 @@ table{border-collapse:collapse;margin:1.1rem 0 .7rem;font-size:.9rem}th,td{text-
   <tr><th>Dar cuerda, frenar a Hank</th><td>S</td><td>L2</td></tr><tr><th>Trepar</th><td>WASD, agarrado</td><td>Palanca izq.</td></tr>
   <tr><th>Coger, lanzar, pegar</th><td>Clic der.; mantén para lanzar</td><td>R1</td></tr><tr><th>Usar, atar a alguien</th><td>E</td><td>✕</td></tr>
   <tr><th>Soltar aire</th><td>R</td><td>□</td></tr><tr><th>Disparar</th><td>Q</td><td>△</td></tr></tbody></table>
-  <div class="op"><label><input id="red" type="checkbox"> Menos movimiento</label><label><input id="asis" type="checkbox"> Saltos asistidos</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label></div>
+  <div class="op"><label><input id="red" type="checkbox"> Menos movimiento</label><label><input id="asis" type="checkbox"> Saltos asistidos</label><label>Ratón <input id="sens" type="range" min=".3" max="2.5" step=".05"></label><label><input type="radio" name="calidad" value="ultra"> Ultra</label><label><input type="radio" name="calidad" value="alta"> Calidad alta</label><label><input type="radio" name="calidad" value="media"> Media</label></div>
 </div></main>
-<script type="module">const { pagina } = await import('./js/partida.js'); pagina(); import('./js/espacio_main.js');</script>
+<script type="module">const { pagina } = await import('./js/partida.js'); pagina(); await window.PARTIDA?.paso?.arranca; import('./js/espacio_main.js');</script>
 </body>
 </html>

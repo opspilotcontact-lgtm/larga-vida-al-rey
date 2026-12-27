@@ -1,5 +1,6 @@
 // Lo que solo hace el carguero: la compuerta con el faro detrás, el vaho de las cápsulas, la Tierra en el ojo de buey, la palanca del raíl y el apagón por tramos.
 import * as THREE from 'three';
+import { mision } from './trama_carguero.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, C = THREE.MathUtils.clamp, ss = x => { x = C(x, 0, 1); return x * x * (3 - 2 * x); };
 export const titulo = 'Su turno: 399', texto = 'Un almacén de reparto que vuela. Cuatrocientos ganchos, y uno está libre.', nota = 'T o Share apaga los tubos uno a uno y los vuelve a encender.', principal = 'bodega', suelo = 'suelo';
 export const inicio = { p: [0, 0, 12.6], yaw: 0 }, menu = { de: [.5, 1.65, 8.3], a: [-.2, .8, 0], lente: 22 }, bruma = { densidad: .0055, luz: .9 }, brillo = { strength: .06, radius: .5, threshold: 2.5 };
@@ -30,7 +31,7 @@ const LAM = {}; export function cristal(n) {
   if (n === 'lama_pvc') return LAM.c ||= lamina('lama_pvc', 'float r = fb(vLoc * vec3(20., 1.2, 20.)), q = fb(vLoc * 3.); velo = .34 + smoothstep(.5, .75, r) * .3 + smoothstep(1.4, .1, vLoc.y) * q * .6;', 0xb9c9b8, .2); return null;
 }
 
-export function crear({ scene, info, luz, salas, mov, gente, J, E, SO, vestir, gent, alta, aviso, copias }) {
+export function crear({ G, cam, scene, info, luz, salas, mov, gente, J, E, SO, vestir, gent, alta, aviso, copias }) {
   const T = { off: 0, est: 'cerrada', k: 0, tk: 0, apagon: -1, negro: 1 }, comp = mov.compuerta, tp = mov.transpaleta, casa = new M4().fromArray(info.moviles.transpaleta.m), lado = new M4().fromArray(info.moviles.transpaleta.estado), a = new V3(), b = new V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), un = new V3(1, 1, 1);
   // el faro de la transpaleta: en vivo y con sombra. Es lo que dibuja los pies al otro lado de la puerta
   const foco = new THREE.SpotLight(0xeefaf2, 0, 0, 32 * Math.PI / 180, .4, 2); foco.castShadow = true; foco.shadow.mapSize.setScalar(alta ? 2048 : 1024); foco.shadow.camera.near = .25; foco.shadow.camera.far = 20; foco.shadow.bias = -.0008; foco.shadow.normalBias = .01; foco.shadow.radius = 1.5; foco.position.set(.15, .17, .2); foco.target.position.set(.15, .13, 4.2); const F0 = 1500 / (4 * Math.PI);
@@ -46,20 +47,20 @@ export function crear({ scene, info, luz, salas, mov, gente, J, E, SO, vestir, g
   };
   const apaga = g => { luz.poner(String(g), 0); SO.son('m_tuerca', { v: .35, r: .7, p: new V3(0, 6, -g * 2.4) }); }, enciende = g => { luz.poner(String(g), 1); SO.son('m_tuerca', { v: .3, r: 1.1, p: new V3(0, 6, -g * 2.4) }); }; let hechos = 0, tUso = 0, uso = null, palanca = 0, tPal = 0, parpa = 3;
   const usos = () => { if (T.est === 'cerrada' && Math.abs(J.pos.x) < 1.2 && J.pos.z > 0 && J.pos.z < 1.5 && Math.cos(J.yaw) > .5) return { id: 'puerta', texto: 'Levantar la compuerta', seg: .8 }; const p = mov.palanca_rail?.position; if (p && !palanca && Math.hypot(J.pos.x - p.x, J.pos.z - p.z) < 1.1) return { id: 'palanca', texto: 'Soltar la fila', seg: .5 }; return null; };
-  poner(); const P = {
-    foco, estado: T, enReflejo(on) { azul.visible = on; }, ocultarEspejo: [sombras].filter(Boolean), get negro() { return T.negro; },
+  let MI = null; poner(); const P = {
+    foco, estado: T, enReflejo(on) { azul.visible = on; }, ocultarEspejo: [sombras].filter(Boolean), get negro() { return T.negro * (MI?.negro ?? 1); }, alojados: () => MI?.alojados(),
     fotos(on) { if (on) { T.k = T.tk = 1; } else { T.k = T.tk = 0; } poner(); luz.sumar(); },
     /** apaga los tubos del fondo hacia ti y, dos segundos después, los devuelve de ti hacia el fondo */
     apagon() { if (T.apagon < 0) { T.apagon = 0; hechos = 0; } },
     vista(n, v) { T.est = 'fija'; T.k = T.tk = v.abierta ? 1 : 0; for (const g of tubos) luz.poner(String(g), n === '06' && g >= 3 ? 0 : 1); poner(); }, ambiente(A) { P.A = A; },
-    accion() { const u = usos(); if (!u) { tUso = 0; return null; } return { ...u, k: tUso / u.seg }; },
+    accion() { const m = MI?.accion(); if (m) { tUso = 0; return m; } const u = usos(); if (!u) { tUso = 0; return null; } return { ...u, k: tUso / u.seg }; },
     paso(dt, simular) {
-      if (simular) { const u = usos(); if (u && E.mano.usar && (uso === u.id || E.nuevo.usar)) { uso = u.id; tUso += dt; if (tUso >= u.seg) { tUso = 0; uso = null; if (u.id === 'puerta') { T.est = 'aparta'; T.t = 0; SO.son('m_chirrido', { v: .4, p: new V3(0, .3, -3), r: .6 }); } else { palanca = 1; tPal = 0; SO.son('m_yunque', { v: .5, p: mov.palanca_rail.position, r: .8 }); } } } else { tUso = 0; uso = null; } if (E.nuevo.otro) P.apagon(); }
+      MI?.paso(dt, simular && (G.jugando || !!G.mando)); if (simular) { const u = MI?.X.foco ? null : usos(); if (u && E.mano.usar && (uso === u.id || E.nuevo.usar)) { uso = u.id; tUso += dt; if (tUso >= u.seg) { tUso = 0; uso = null; if (u.id === 'puerta') { T.est = 'aparta'; T.t = 0; MI?.puerta(); SO.son('m_chirrido', { v: .4, p: new V3(0, .3, -3), r: .6 }); } else { palanca = 1; tPal = 0; MI?.fila(); SO.son('m_yunque', { v: .5, p: mov.palanca_rail.position, r: .8 }); } } } else { tUso = 0; uso = null; } if (E.nuevo.otro && !MI) P.apagon(); }
       // primero alguien aparta la transpaleta: las sombras de los pies barren el pasillo. Después sube la puerta
       if (T.est === 'aparta') { T.tk = Math.min(1, T.tk + dt / 2.6); if (T.tk >= 1) { T.est = 'sube'; SO.son('m_traqueteo', { v: .6, p: new V3(0, 2, 0), r: .6 }); SO.son('retumbo', { v: .3, p: new V3(0, 2, 0) }); } poner(); } else if (T.est === 'sube') { T.k = Math.min(1, T.k + dt / 2.4); if (T.k >= 1) { T.est = 'abierta'; SO.son('m_plancha', { v: .5, p: new V3(0, 2.4, 0), r: .6 }); } poner(); }
       if (palanca && (tPal += dt) < 1.5) { mov.palanca_rail.rotation.x = -.9 * ss(tPal / .35); const f = info.filas.barre; if (f && tPal > .25 && palanca === 1) { palanca = 2; gente?.fila(f.lado, f.carril, ...f.k, .034); SO.son('m_cadena', { v: .5, p: new V3(1.5, 2.7, -20) }); } } else if (palanca && tPal > 9) { palanca = 0; mov.palanca_rail.rotation.x = 0; }
       if (T.apagon >= 0) { T.apagon += dt; const n = tubos.length, t = T.apagon; if (t < 10) while (hechos < n && t > hechos * .25) apaga(tubos[n - 1 - hechos++]); else { const q = Math.floor((t - 10) / .25); while (hechos < 2 * n && q >= hechos - n) enciende(tubos[hechos++ - n]); if (hechos >= 2 * n) T.apagon = -1; } }
       else if (simular && (parpa -= dt) < 0) { const v = parpa < -.05 && parpa > -.09 || parpa < -.16 && parpa > -.2 ? .15 : 1; luz.poner('5', v); if (parpa < -.3) { luz.poner('5', 1); parpa = 4 + Math.random() * 9; } }      // el 5 es el que está muriéndose
     }
-  }; return P;
+  }; if (new URLSearchParams(location.search).get('sitio') === 'carguero') P.mision = MI = mision({ G, J, E, cam, SO, aviso, mov, info, scene, alta, P, luz }); return P;
 }

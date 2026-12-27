@@ -2,12 +2,13 @@
 import { crudos, ponVirtual } from './mando.js';
 const bt = () => ({ pressed: false, touched: false, value: 0 }), G = { id: 'Táctil', index: 9, connected: true, mapping: 'standard', timestamp: 0, buttons: Array.from({ length: 17 }, bt), axes: [0, 0, 0, 0] };
 const pulsa = (i, on) => { const b = G.buttons[i]; b.pressed = b.touched = on; b.value = +on; };
-const espacio = /espacio\.html/.test(location.pathname), paseo = /[?&]lugar=/.test(location.search);
-// [letrero, botón del mando, sitio, tamaño, «gira» si arrastrando desde él también se mira, «fijo» si alterna]
+const espacio = /espacio\.html/.test(location.pathname), paseo = /[?&]lugar=/.test(location.search) && !/[?&]pelea=/.test(location.search);      // con pelea, los botones de arma y manos
+// [letrero, botón del mando, sitio, tamaño, «gira» si arrastrando desde él también se mira, «fijo» si alterna, «hoja» solo donde hay explora.js]
 const JUEGOS = {
-  arma: [['Tiro', 7, 'r1', 'g', 'gira'], ['Mira', 6, 'r2', '', 'fijo'], ['Usar', 0, 'r3'], ['Cargar', 2, 'r4'], ['Esquivar', 1, 'r5'], ['Puños', 3, 'r6'], ['Agachar', 11, 'l1']],
-  manos: [['Der.', 5, 'r1', 'g', 'gira'], ['Izq.', 4, 'r2', 'g', 'gira'], ['Usar', 0, 'r3'], ['Lanzar', 12, 'r4'], ['Esquivar', 1, 'r5'], ['Arma', 3, 'r6'], ['Agachar', 11, 'l1']],
-  paseo: [['Usar', 0, 'r1', 'g'], ['Linterna', 12, 'r2'], ['Agachar', 11, 'l1']],
+  arma: [['Tiro', 7, 'r1', 'g', 'gira'], ['Mira', 6, 'r2', '', 'fijo'], ['Usar', 0, 'r3'], ['Cargar', 2, 'r4'], ['Esquivar', 1, 'r5'], ['Puños', 3, 'r6'], ['Agachar', 11, 'l1'], ['Hoja', 13, 'l2', '', 'hoja'], ['Luz', 12, 'l3', '', 'hoja']],
+  manos: [['Der.', 5, 'r1', 'g', 'gira'], ['Izq.', 4, 'r2', 'g', 'gira'], ['Usar', 0, 'r3'], ['Lanzar', 12, 'r4'], ['Esquivar', 1, 'r5'], ['Arma', 3, 'r6'], ['Agachar', 11, 'l1'], ['Hoja', 13, 'l2', '', 'hoja']],
+  paseo: [['Usar', 0, 'r1', 'g'], ['Linterna', 12, 'r2'], ['Agachar', 11, 'l1'], ['Hoja', 13, 'l2', '', 'hoja']],
+  bucle: [['Tiro', 7, 'r1', 'g', 'gira'], ['Mira', 6, 'r2', '', 'fijo'], ['Bajar', 0, 'r3']],
   espacio: [['Saltar', 1, 'r1', 'g', 'gira'], ['Cuerda', 7, 'r2', 'g', 'gira'], ['Usar', 0, 'r3'], ['Coger', 5, 'r4', '', 'gira'], ['Dar cuerda', 6, 'r5'], ['Aire', 2, 'r6'], ['Disparar', 3, 'l1'], ['Tirar', 12, 'l2'], ['Soltar', 11, 'l3']]
 };
 export function tactil() {
@@ -23,7 +24,7 @@ body.tactil #aviso{top:11%;bottom:auto;width:max-content;max-width:62vw;font-siz
   let juego = '', B = [], base, bola; const dedos = new Map(), R = 52;
   const suelta = () => { dedos.clear(); for (let i = 0; i < 17; i++) pulsa(i, false); G.axes.fill(0); giro.x = giro.y = 0; for (const b of B) b.e.classList.remove('on'); if (base) { base.style.cssText = ''; quieta(); } }, giro = { x: 0, y: 0 };
   const quieta = () => { const r = base.getBoundingClientRect(); bola.style.left = r.left + r.width / 2 - 25 + 'px'; bola.style.top = r.top + r.height / 2 - 25 + 'px'; };
-  const monta = n => { juego = n; cap.replaceChildren(); base = el('', 'base'); bola = el('', 'bola'); B = JUEGOS[n].map(([t, i, s, g = '', m = '']) => ({ e: el(t, s + ' ' + g), i, m })); B.push({ e: el('II', 'pausa'), i: 9, m: '' }); suelta(); };
+  const monta = n => { juego = n; cap.replaceChildren(); base = el('', 'base'); bola = el('', 'bola'); B = JUEGOS[n].filter(b => b[4] !== 'hoja' || window.DEMO?.explora).map(([t, i, s, g = '', m = '']) => ({ e: el(t, s + ' ' + g), i, m })); B.push({ e: el('II', 'pausa'), i: 9, m: '' }); suelta(); };
   const cual = (x, y) => { let m = null, d = 1e9; for (const b of B) { const r = b.e.getBoundingClientRect(), q = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; if (q < 12 && q < d) { d = q; m = b; } } return m; };
   cap.addEventListener('pointerdown', e => {
     e.preventDefault(); const b = cual(e.clientX, e.clientY), f = { x: e.clientX, y: e.clientY, b };
@@ -43,9 +44,9 @@ body.tactil #aviso{top:11%;bottom:auto;width:max-content;max-width:62vw;font-siz
   // el mando gira por velocidad y el dedo por distancia: se deshace la curva de entrada.js para que lo arrastrado sea lo girado
   const eje = (px, dt, tope) => { const w = Math.min(1, Math.abs(px) * .0052 / dt / tope); return w ? Math.sign(px) * (Math.pow(w, 1 / 1.7) * .9 + .1) : 0; };
   let t0 = performance.now(); const paso = t => {
-    requestAnimationFrame(paso); const dt = Math.max(.004, Math.min(.05, (t - t0) / 1000)); t0 = t; G.timestamp = t; const M = window.PARTIDA || window.MENU, D = window.DEMO, real = crudos().length > 0, ver = !real && !window.DEMO?.mando && (M?.estado === 'juego' || M?.estado === 'prologo') && innerWidth > innerHeight;
+    requestAnimationFrame(paso); const dt = Math.max(.004, Math.min(.05, (t - t0) / 1000)); t0 = t; G.timestamp = t; const M = window.PARTIDA || window.MENU, D = window.DEMO, real = crudos().length > 0, ver = !real && !window.DEMO?.mando && (M ? M.estado === 'juego' || M.estado === 'prologo' : !!(D?.pelea && D.jugando)) && innerWidth > innerHeight;      // una pelea suelta no tiene partida que diga cuándo se juega
     ponVirtual(real ? null : G); if (cap.hidden === ver) { cap.hidden = !ver; document.body.classList.toggle('tactil', ver); if (!ver) suelta(); } if (!ver) return;
-    if (D?.E && D.E.tipo === 'teclado') D.E.tipo = 'tactil'; const n = espacio ? 'espacio' : paseo ? 'paseo' : D?.E?.modo === 'manos' ? 'manos' : 'arma'; if (n !== juego) monta(n);
+    if (D?.E && D.E.tipo === 'teclado') D.E.tipo = 'tactil'; const n = espacio ? 'espacio' : /[?&]bucle=/.test(location.search) ? 'bucle' : paseo && !(D?.explora && D.pelea) ? 'paseo' : D?.E?.modo === 'manos' ? 'manos' : 'arma'; if (n !== juego) monta(n);
     const m = (v, tope) => { const max = tope * dt / .0052, u = Math.max(-max, Math.min(max, v)); return [eje(u, dt, tope), (v - u) * .5]; }; [G.axes[2], giro.x] = m(giro.x, 3.1); [G.axes[3], giro.y] = m(giro.y, 2.1);
   }; ponVirtual(G); requestAnimationFrame(paso);
 }

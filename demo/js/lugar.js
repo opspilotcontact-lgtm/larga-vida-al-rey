@@ -1,4 +1,5 @@
 // Pasear por un lugar: demo/?lugar=carguero · &vista=1..6 los planos de Blender · &arma con las manos y la X-56D · &stats · &calidad=alta|media
+// Un lugar puede pedir pelea (&pelea=<nombre>): lleva arma, manos, vida y a quien pelee, en su propio archivo (PROPIO.peleas)
 // Todo lo que cambia de un sitio a otro llega en assets/lugares/<nombre>/lugar.json; lo que solo hace ese sitio, en LUGARES.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -19,8 +20,9 @@ import * as carguero from './lugar_carguero.js';
 import * as calle from './lugar_calle.js';
 import * as corona from './lugar_corona.js';
 import * as cuartel from './lugar_cuartel.js';
-const LUGARES = { carguero, calle, corona, cuartel };
-const V3 = THREE.Vector3, M4 = THREE.Matrix4, $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), G = window.DEMO = { listo: false, jugando: false }, NOMBRE = Q.get('lugar'), PROPIO = LUGARES[NOMBRE], EST = PROPIO?.estados ? (PROPIO.estados.includes((Q.get('estado') || '').toLowerCase()) ? Q.get('estado').toLowerCase() : PROPIO.estados[0]) : '', R = `assets/lugares/${NOMBRE}/${EST && EST + '/'}`;
+import * as casas from './lugar_casas.js';
+const LUGARES = { carguero, calle, corona, cuartel, ...casas };
+const V3 = THREE.Vector3, M4 = THREE.Matrix4, $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), G = window.DEMO = { listo: false, jugando: false }, NOMBRE = Q.get('lugar'), PROPIO = LUGARES[NOMBRE], PELEA = PROPIO?.peleas?.[Q.get('pelea')], EST = PROPIO?.estados ? (PROPIO.estados.includes((Q.get('estado') || '').toLowerCase()) ? Q.get('estado').toLowerCase() : PROPIO.estados[0]) : '', R = `assets/lugares/${NOMBRE}/${EST && EST + '/'}`;
 const guarda = (k, d) => { try { return localStorage.getItem('demo.' + k) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('demo.' + k, v); } catch { /* sin almacenamiento */ } }, amor = THREE.MathUtils.damp;
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping;
@@ -41,7 +43,7 @@ function trocear(m, lado) {
 async function empezar() {
   const T0 = performance.now(), ms = G.carga = {}, ya = n => { ms[n] = Math.round(performance.now() - T0); }; const avance = [0, 0, 0], pinta = () => { $('#barra i').style.transform = `scaleX(${avance[0] * .3 + avance[1] * .4 + avance[2] * .3})`; };
   const ktx = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/').detectSupport(renderer), gl = new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder), glb = (n, i) => gl.loadAsync(n, e => { if (e.total) { avance[i] = e.loaded / e.total; pinta(); } }).then(g => { avance[i] = 1; pinta(); return g.scene; });
-  const info = G.info = await fetch(R + 'lugar.json').then(r => { if (!r.ok) throw new Error('No existe ese lugar'); return r.json(); }), con = Q.has('arma');
+  const info = G.info = await fetch(R + 'lugar.json').then(r => { if (!r.ok) throw new Error('No existe ese lugar'); return r.json(); }), con = Q.has('arma') || !!PELEA;
   const [fijo, comun, previo, gent, luz, ...cosas] = await Promise.all([glb(R + 'fijo.glb', 0), info.comun ? gl.loadAsync(R + info.comun).then(g => g.scene) : null, PROPIO.cargar?.({ R, info, alta }) || {}, info.copias.some(c => c.pose) ? glb(R + 'gente.glb', 1) : null, Luz.cargar(renderer, info, R, !alta, k => { avance[2] = k; pinta(); }, PROPIO.ganancia), ...(con ? ['arma', 'manos', 'cuerpo'].map(n => gl.loadAsync(`assets/${n}.glb`).then(g => g.scene)) : [])]); ya('descarga');
   if (PROPIO.puerta) luz.conPuerta(PROPIO.puerta); const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), tex = m => { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = aniso; };
 
@@ -92,12 +94,15 @@ async function empezar() {
   // humo, fuego y explosiones: solo donde el lugar los pide. Sus dos luces entran antes de compilar, para que un golpe no dé un tirón
   const H = PROPIO.humos ? await humo(renderer, { cam, aire: aireLugar(luz), F, alta, vestir: m => viste(m, 'aire', { sala: S0, clave: 'restos' }) }) : null; if (H) { scene.add(H.grupo); H.pisar = propio.pisar || null; espejo?.ocultar.push(H.grupo); }
 
+  // la pelea, si el lugar la tiene y se pide: entra antes de compilar, con su luz puesta
+  const PE = PELEA ? await (await PELEA()).crear({ renderer, scene, cam, J, E, F, H, SO, salas, propio, info, alta, vestir: viste, aviso: (t, d) => aviso(t, d), jugar: on => jugar(on), G, inicio: PROPIO.inicio }) : null;
+
   scene.traverse(o => { if (o.isMesh && !o.userData.sinAO) o.receiveShadow = true; });
   // ---- fotos de los reflejos: con todo encendido, una por sala
   luz.sumar(); pintaLamparas(); const pm = new THREE.PMREMGenerator(renderer), rtc = new THREE.WebGLCubeRenderTarget(alta ? 512 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); J.rig.visible = false; if (GE) for (const b of GE.cuerpos) b.visible = true;
-  renderer.setRenderTarget(rtc); renderer.clear(); renderer.setRenderTarget(null); const vacio = pm.fromCubemap(rtc.texture).texture; for (const s of salas) for (const m of s.mats) m.envMap = vacio; propio.fotos?.(true); enReflejo(true);      // del mismo tamaño que las buenas: así cada material se compila una sola vez
+  renderer.setRenderTarget(rtc); renderer.clear(); renderer.setRenderTarget(null); const vacio = pm.fromCubemap(rtc.texture).texture; for (const s of salas) for (const m of s.mats) m.envMap = vacio; propio.fotos?.(true); PE?.fotos(true); enReflejo(true);      // del mismo tamaño que las buenas: así cada material se compila una sola vez
   renderer.setRenderTarget(rtc); const comp = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await comp; ya('compilado');
-  for (const s of salas) { const c = new THREE.CubeCamera(.1, cam.far, rtc); c.position.copy(s.uSonda.value); if (GE) GE.todos(c.position); c.update(renderer, scene); s.env = pm.fromCubemap(rtc.texture).texture; s.uLum.value = Math.max(1e-4, luz.en(c.position).lum); } for (const s of salas) for (const m of s.mats) { m.envMap = s.env; } propio.fotos?.(false); enReflejo(false); rtc.dispose(); ya('reflejos');
+  for (const s of salas) { const c = new THREE.CubeCamera(.1, cam.far, rtc); c.position.copy(s.uSonda.value); if (GE) GE.todos(c.position); c.update(renderer, scene); s.env = pm.fromCubemap(rtc.texture).texture; s.uLum.value = Math.max(1e-4, luz.en(c.position).lum); } for (const s of salas) for (const m of s.mats) { m.envMap = s.env; } propio.fotos?.(false); PE?.fotos(false); enReflejo(false); rtc.dispose(); ya('reflejos');
 
   let prof = null; const P = montar(renderer, scene, cam, L, calidad), bruma = new Bruma(cam, luz, () => prof || P.ao.normalRenderTarget.depthTexture, { ...PROPIO.bruma, foco: propio.foco }); P.co.insertPass(bruma, 2); H?.montar(P); P.fin.fuerzaHaces.value = 0; P.fin.grano.value = PROPIO.grano ?? 1; P.ao.blendIntensity = .55; Object.assign(P.bl, PROPIO.brillo || {});
   // la oclusión necesita saber la profundidad. En vez de dibujar el lugar otra vez, se aprovecha la que ya dejó la imagen: la mitad de triángulos y de llamadas
@@ -125,13 +130,14 @@ async function empezar() {
 
   let alto = 0, t = 0, prev = performance.now(), n = 0, acc = 0, expo = null, linOn = false; const st = $('#datos'), pc = new V3(), dir = new V3(), arr = new V3(), s1 = { rgb: new V3(), dir: new V3(), lum: 0 }; if (Q.has('stats')) st.hidden = false; renderer.info.autoReset = false;
   const cuadro = (dt, simular = true) => {
-    t += dt; luz.u.uT.value = t; E.modo = 'arma'; E.leer(G.mando); if (E.nuevo.pausa || !simular && !G.vista && E.tipo !== 'teclado' && E.nuevo.usar) { const on = !G.jugando; if (on) sonar(); else document.exitPointerLock?.(); jugar(on); simular = on; } if (!con) for (const k of ['disparar', 'apuntar', 'cambiar', 'izq', 'der', 'recargar', 'esquivar']) E.nuevo[k] = E.mano[k] = false;
-    if (E.nuevo.tirar && simular) { linOn = !linOn; SO.son('recoger', { v: .3, r: 2.2 }); } lin.intensity = amor(lin.intensity, linOn ? 30 : 0, 30, dt);
+    const real = dt; if (PE && simular) dt = PE.tiempo(dt); t += dt; luz.u.uT.value = t; E.modo = PE ? J.pelea.modo : 'arma'; E.leer(G.mando); if (E.nuevo.pausa || !simular && !G.vista && E.tipo !== 'teclado' && E.nuevo.usar) { const on = !G.jugando; if (on) sonar(); else document.exitPointerLock?.(); jugar(on); simular = on; } if (!con) for (const k of ['disparar', 'apuntar', 'cambiar', 'izq', 'der', 'recargar', 'esquivar']) E.nuevo[k] = E.mano[k] = false;
+    if (E.nuevo.tirar && simular && !(PE && J.pelea.lanzar())) { linOn = !linOn; SO.son('recoger', { v: .3, r: 2.2 }); } lin.intensity = amor(lin.intensity, linOn ? 30 : 0, 30, dt);
     if (simular && !G.vista) { J.paso(dt, t); if (propio.pisar) cam.position.y += alto = amor(alto, propio.pisar(J.pos.x, J.pos.z), 12, dt); J.rig.visible &&= con; for (const l of [J.pelea.lado.izq, J.pelea.lado.der]) { l.eb.visible &&= con; l.ec.visible = con; } GE?.rozar(J.pos, Math.hypot(J.v.x, J.v.z), dt); } else if (G.vista) mira(ej(G.vista.de), ej(G.vista.a), G.vista.lente); else { const i = PROPIO.menu; mira([i.de[0] + Math.sin(t * .11) * .25, i.de[1], i.de[2]], i.a, i.lente); J.rig.visible = false; for (const l of [J.pelea.lado.izq, J.pelea.lado.der]) l.eb.visible = l.ec.visible = false; }
     if (PROPIO.sombraViva) candiles();
+    PE?.paso(dt, simular && !G.vista);
     for (const v of vivos) if (!v.solo) v.paso(dt, J); propio.paso(dt, simular && !G.vista, t); F.paso(dt); H?.paso(dt); if (luz.sumar()) pintaLamparas(); cam.updateMatrixWorld(); cam.getWorldPosition(pc); GE?.paso(cam, espejo); SO.oyente(pc.clone(), dir.set(0, 0, -1).applyQuaternion(cam.quaternion), arr.set(0, 1, 0).applyQuaternion(cam.quaternion)); AM?.oyente(pc);
     // la vista se acostumbra: cada sala tiene su exposición y, si se apaga, los ojos se abren
-    const s = salaDe(pc), lum = luz.en(pc, s1).lum, ex = exFija && G.vista ? exFija : 2 ** (s.exp + Math.min(2.4, Math.max(-.35, Math.log2(s.uLum.value / Math.max(lum, 1e-5)) * .45))) * (+Q.get('exp') || 1); expo = expo === null || G.vista ? ex : amor(expo, ex, 1.5, dt); const f = P.fin; f.toneMappingExposure.value = expo * (PROPIO.exposicion || 1); f.t.value = t % 10; f.mira.value = 0; f.danio.value = 0; f.negro.value = propio.negro ?? 1; tAv -= dt; $('#aviso').style.opacity = tAv > 0 ? 1 : 0; $('#cruz').style.opacity = 0;
+    const s = salaDe(pc), lum = luz.en(pc, s1).lum, ex = exFija && G.vista ? exFija : 2 ** (s.exp + Math.min(2.4, Math.max(-.35, Math.log2(s.uLum.value / Math.max(lum, 1e-5)) * .45))) * (+Q.get('exp') || 1); expo = expo === null || G.vista ? ex : amor(expo, ex, 1.5, dt); const f = P.fin; f.toneMappingExposure.value = expo * (PROPIO.exposicion || 1); f.t.value = t % 10; f.mira.value = 0; f.danio.value = 0; f.negro.value = propio.negro ?? 1; tAv -= dt; $('#aviso').style.opacity = tAv > 0 ? 1 : 0; $('#cruz').style.opacity = 0; PE?.rotulos(f, simular && !G.vista, real);
     const a = simular && propio.accion?.(), el = $('#accion'); el.style.opacity = a ? 1 : 0; if (a) { el.firstChild.textContent = E.r.usar; el.children[1].textContent = a.texto; el.lastChild.style.transform = `scaleX(${a.k || 0})`; }
     renderer.info.reset(); if (espejo) { espejo.on = dir.set(0, 0, -1).applyQuaternion(cam.quaternion).y < .45; if (espejo.on) { enReflejo(true); espejo.pintar(renderer, scene, cam); enReflejo(false); } } P.co.render(dt);
   }; G.cuadro = cuadro;

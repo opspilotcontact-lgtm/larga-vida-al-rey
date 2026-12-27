@@ -54,7 +54,7 @@ class Hombre {
   /** ruta: [[x, z], ...]; al llegar llama a fin */
   ir(ruta, modo = 'corre', fin = null) { this.ruta = ruta.map(q => new V3(q[0], 0, q[1])); this.modo = modo; this.fin = fin; this.est = 'va'; }
   parar(p = 'nervios') { this.ruta = null; this.est = 'quieto'; this.poner(p); }
-  volver(x, z, yaw) { this.pos.set(x, 0, z); this.yaw = yaw; this.vivo = true; this.suelo = null; this.b.Hips.position.copy(this.rep.Hips.p); this.est = 'quieto'; this.ruta = this.fin = this.ik = this.mira = null; this.pesoIK = this.pesoMira = 0; this.v = 0; this.mano('suelta'); this.act = null; for (const k in this.ac) this.ac[k].setEffectiveWeight(0).reset().play(); this.poner('quieto', 0); for (const f of this.fal) f.p = null; this.paso(0); }
+  volver(x, z, yaw) { this.pos.set(x, 0, z); this.yaw = yaw; this.vivo = true; this.suelo = this.sentado = null; this.b.Hips.position.copy(this.rep.Hips.p); this.est = 'quieto'; this.ruta = this.fin = this.ik = this.mira = null; this.pesoIK = this.pesoMira = 0; this.v = 0; this.mano('suelta'); this.act = null; for (const k in this.ac) this.ac[k].setEffectiveWeight(0).reset().play(); this.poner('quieto', 0); for (const f of this.fal) f.p = null; this.paso(0); }
 
   paso(dt) {
     this.t += dt; const b = this.b; this.tF += dt; { const u = this.fund ? C(this.tF / this.fund, 0, 1) : 1, k = u * u * (3 - 2 * u); for (const n in this.ac) { const a = this.ac[n]; a.setEffectiveWeight(n === this.act ? a.p0 + (1 - a.p0) * k : a.p0 * (1 - k)); } }
@@ -63,7 +63,7 @@ class Hombre {
       this.pos.x += Math.sin(this.yaw) * this.v * dt * .35 + (dx / (d || 1)) * this.v * dt * .65; this.pos.z += Math.cos(this.yaw) * this.v * dt * .35 + (dz / (d || 1)) * this.v * dt * .65; this.poner(this.modo, .2); this.ac[this.modo].timeScale = this.v / VEL[this.modo] * (this.modo === 'corre' ? 1.02 : 1);
       if (d < (ult ? .1 : .32)) { this.ruta.shift(); if (!this.ruta.length) { this.ruta = null; this.est = 'quieto'; this.poner('nervios', .3); const f = this.fin; this.fin = null; f?.(); } }
     } else { this.v = am(this.v, 0, 9, dt); if (this.vivo && this.rumbo != null) this.yaw += ang(this.rumbo - this.yaw) * (1 - Math.exp(-5 * dt)); }
-    this.root.rotation.y = this.yaw; if (this.suelo) { this.arrastre(dt); this.faldon(dt); return this; } this.mix.update(dt); this.root.updateMatrixWorld(true);
+    this.root.rotation.y = this.yaw; if (this.sentado) { this.asiento(); this.faldon(dt); return this; } if (this.suelo) { this.arrastre(dt); this.faldon(dt); return this; } this.mix.update(dt); this.root.updateMatrixWorld(true);
     // el hueso de la cabeza sigue a quien mira; la cadera cae por su peso en los clips de caída
     this.pesoMira = am(this.pesoMira, this.vivo && this.mira ? 1 : 0, 4, dt); if (this.pesoMira > .01 && this.mira) this.mirar(this.mira, this.pesoMira);
     this.pesoIK = am(this.pesoIK, this.vivo && this.ik ? 1 : 0, 6, dt); if (this.pesoIK > .01 && (this.ik || this.ikU)) { this.ikU = this.ik || this.ikU; this.alcanzar(this.ikU, this.pesoIK); }
@@ -80,12 +80,20 @@ class Hombre {
   }
   /** de aquí en adelante no hay animación grabada: se arrastra él. malo: 'pierna' o 'brazo', lo que más le has herido */
   tumbar(malo) { this.suelo = { malo, f: 0, k: 0, meta: 1, alza: 0, v: 0, m: {}, plano: 0 }; this.vivo = true; this.v = 0; this.ruta = this.ik = this.rumbo = null; this.pesoIK = 0; }
+  /** sentado: alto 0 en el suelo, con las rodillas recogidas; .45, en una silla. Quieto del todo: solo mueve la cabeza */
+  asiento() {
+    const { alto, incl = 0 } = this.sentado, f = new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), der = new V3(-f.z, 0, f.x), H = this.b.Hips, silla = alto > .2, res = Math.sin(this.t * 1.5) * .012;
+    for (const n in this.b) if (!n.startsWith('falda')) this.b[n].quaternion.copy(this.rep[n].l); H.position.set(0, alto + .1, 0); H.quaternion.copy(this.rep.Hips.l).premultiply(new Q4().setFromEuler(new THREE.Euler(silla ? .04 : -.2, 0, 0))); this.root.updateMatrixWorld(true);
+    for (const [n, a] of [['Spine', .06], ['Spine1', .1], ['Spine2', .12]]) this.rotar(n, der, -(a + incl + res) * (silla ? .7 : 1.6));
+    for (const l of ['Left', 'Right']) { const sg = l === 'Right' ? 1 : -1, w = (y, k) => f.clone().addScaledVector(der, sg * k).setY(y).normalize(); this.girar(this.b[l + 'UpLeg'], this.dir(l + 'UpLeg', l + 'Leg'), w(silla ? -.04 : .62, .2), 1); this.girar(this.b[l + 'Leg'], this.dir(l + 'Leg', l + 'Foot'), silla ? new V3(0, -1, 0).addScaledVector(f, .12).normalize() : w(-1.25, .05), 1); this.girar(this.b[l + 'Foot'], this.dir(l + 'Foot', l + 'ToeBase'), w(-.22, .15), .9); const q = this.b[l + 'Leg'].getWorldPosition(new V3()).add(new V3(0, .075, 0)).addScaledVector(f, silla ? -.1 : .02); this.alcanzar({ p: q, dedo: .1, polo: -.6, fuera: .8 }, 1, l); }
+    if (this.mira) this.mirar(this.mira, .8);
+  }
   dir(h, hijo) { return this.b[hijo].getWorldPosition(new V3()).sub(this.b[h].getWorldPosition(new V3())).normalize(); }
   rotar(h, eje, a) { const b = this.b[h], p = b.parent.getWorldQuaternion(new Q4()), m = new Q4().setFromAxisAngle(eje, a).multiply(b.getWorldQuaternion(new Q4())); b.quaternion.copy(p.invert().multiply(m)); b.updateMatrixWorld(true); }
   arrastre(dt) {
-    const s = this.suelo, f = new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), der = new V3(-f.z, 0, f.x), CIC = 1.75, manco = s.malo === 'brazo', al = s.alza, m1 = (a, b) => a + (b - a) * al; s.k = am(s.k, s.meta, s.meta ? 1.6 : 7, dt); const k = s.k, tira = s.quieto || k < .75 ? 0 : 1; s.f = (s.f + dt / CIC * tira) % 1;
+    const s = this.suelo, f = new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), der = new V3(-f.z, 0, f.x), CIC = 1.75, manco = s.malo === 'brazo', al = s.alza, m1 = (a, b) => a + (b - a) * al; s.k = am(s.k, s.meta, s.meta ? 1.6 : 7, dt); const k = s.k, tira = s.quieto || s.para || k < .75 ? 0 : 1, prisa = s.prisa || 1; s.f = (s.f + dt / CIC * tira * prisa) % 1;
     // tira del cuerpo solo mientras una mano está apoyada: avanza a tirones, no resbalando
-    const fase = l => ((s.f + (l === 'Left' || manco ? 0 : .5)) % 1), pul = manco ? Math.max(0, Math.sin((fase('Left') - .38) / .62 * Math.PI)) * (fase('Left') > .38 ? 1.5 : 0) : .35 + .65 * Math.pow(Math.sin(s.f * 2 * Math.PI), 2); s.v = am(s.v, tira * pul * .36, 9, dt); this.pos.addScaledVector(f, s.v * dt);
+    const fase = l => ((s.f + (l === 'Left' || manco ? 0 : .5)) % 1), pul = manco ? Math.max(0, Math.sin((fase('Left') - .38) / .62 * Math.PI)) * (fase('Left') > .38 ? 1.5 : 0) : .35 + .65 * Math.pow(Math.sin(s.f * 2 * Math.PI), 2); s.v = am(s.v, tira * pul * .36 * prisa, 9, dt); this.pos.addScaledVector(f, s.v * dt);
     for (const n in this.b) if (!n.startsWith('falda')) this.b[n].quaternion.copy(this.rep[n].l); const H = this.b.Hips, bal = Math.sin(s.f * 2 * Math.PI) * tira, X = new V3(1, 0, 0);
     H.position.set(0, m1(.135 + .045 * k + .012 * Math.abs(bal), .5), m1(-.38, -.1)); H.quaternion.copy(this.rep.Hips.l).premultiply(new Q4().setFromEuler(new THREE.Euler(m1(1.5 - .08 * k, .12), bal * .1 * (1 - al), bal * .12 * (1 - al), 'YXZ'))); this.root.updateMatrixWorld(true);
     for (const [n, a] of [['Spine', .13], ['Spine1', .17], ['Spine2', .17]]) { this.rotar(n, der, m1(a * k, -.03)); this.rotar(n, Y, bal * -.07 * (1 - al)); }
