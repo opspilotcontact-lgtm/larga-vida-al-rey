@@ -1,6 +1,7 @@
 // Lo que solo hace el carguero: la compuerta con el faro detrás, el vaho de las cápsulas, la Tierra en el ojo de buey, la palanca del raíl y el apagón por tramos.
 import * as THREE from 'three';
 import { mision } from './trama_carguero.js';
+import { vivir } from './carguero_viva.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, C = THREE.MathUtils.clamp, ss = x => { x = C(x, 0, 1); return x * x * (3 - 2 * x); };
 export const titulo = 'Su turno: 399', texto = 'Un almacén de reparto que vuela. Cuatrocientos ganchos, y uno está libre.', nota = 'T o Share apaga los tubos uno a uno y los vuelve a encender.', principal = 'bodega', suelo = 'suelo';
 export const inicio = { p: [0, 0, 12.6], yaw: 0 }, menu = { de: [.5, 1.65, 8.3], a: [-.2, .8, 0], lente: 22 }, bruma = { densidad: .0055, luz: .9 }, brillo = { strength: .06, radius: .5, threshold: 2.5 };
@@ -62,5 +63,5 @@ export function crear({ G, cam, scene, info, luz, salas, mov, gente, J, E, SO, v
       if (T.apagon >= 0) { T.apagon += dt; const n = tubos.length, t = T.apagon; if (t < 10) while (hechos < n && t > hechos * .25) apaga(tubos[n - 1 - hechos++]); else { const q = Math.floor((t - 10) / .25); while (hechos < 2 * n && q >= hechos - n) enciende(tubos[hechos++ - n]); if (hechos >= 2 * n) T.apagon = -1; } }
       else if (simular && (parpa -= dt) < 0) { const v = parpa < -.05 && parpa > -.09 || parpa < -.16 && parpa > -.2 ? .15 : 1; luz.poner('5', v); if (parpa < -.3) { luz.poner('5', 1); parpa = 4 + Math.random() * 9; } }      // el 5 es el que está muriéndose
     }
-  }; if (new URLSearchParams(location.search).get('sitio') === 'carguero') P.mision = MI = mision({ G, J, E, cam, SO, aviso, mov, info, scene, alta, P, luz }); return P;
+  }; if (new URLSearchParams(location.search).get('sitio') === 'carguero') P.mision = MI = mision({ G, J, E, cam, SO, aviso, mov, info, scene, alta, P, luz }), vivir({ X: MI.X, scene, salas, vestir }); return P;
 }

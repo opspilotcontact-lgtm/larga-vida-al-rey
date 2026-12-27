@@ -7,6 +7,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { marca } from './marca.js';
 import { mision } from './trama_cuartel.js';
+import { vivir } from './cuartel_viva.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, C = THREE.MathUtils.clamp, amor = THREE.MathUtils.damp, G_ = Math.PI / 180, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const titulo = 'El cuartel', texto = 'Todo está formado. Falta uno.', nota = '', principal = 'patio', suelo = 'suelo', lejos = 260, sonidoDe = 'calle_seca';
 export const inicio = { p: [-24.4, 0, 1.2], yaw: -Math.PI / 2 }, menu = { de: [-13.6, 1.7, 1.4], a: [2, 1.6, -4.2], lente: 20 };
@@ -140,7 +141,7 @@ export function crear({ G, nave, scene, renderer, info, luz, salas, mov, J, E, c
   const PV = new V3(8.8, 1.55, 4), PR = new V3(5.9, 1.4, -4.35), ojo = new V3(), dir = new V3(), h = new V3(), cerca = (p, r) => { cam.getWorldPosition(ojo); h.copy(p).sub(ojo); const d = h.length(); return d < r && h.dot(dir.set(0, 0, -1).applyQuaternion(cam.quaternion)) / d > .72; }, sig = () => ORDEN[(ORDEN.indexOf(S.est) + 1) % 3], NOM = { formacion: 'formación', fagina: 'fagina', silencio: 'silencio' }; let uso = null, polvo = 0;
   luz.poner('luna', .62); luz.poner('cielo', .5);      // de noche, lo que no tiene lámpara se queda a oscuras
   mirar('formacion'); if (TOQUES[Q.get('toque')]) { toque(Q.get('toque'), true); } if (Q.has('reja')) reja(true, true);
-  if (Q.get('sitio') === 'cuartel' && hay) MI = mision({ G, J, E, cam, SO, aviso, M43, M45, S, RJ, cu, toque, reja, inicio, nave: () => nv });      // dentro de la partida hay algo que hacer
+  if (Q.get('sitio') === 'cuartel' && hay) MI = mision({ G, J, E, cam, SO, aviso, M43, M45, S, RJ, cu, toque, reja, inicio, nave: () => nv }), vivir({ X: MI.X, scene, salas, vestir, mov });      // dentro de la partida hay algo que hacer
   return {
     mision: MI, get rejaAbierta() { return RJ.on; }, toque, reja, fila, M43, M45, ocultarEspejo: fuera, pisar, get est() { return S.est; }, get negro() { return S.osc * (MI?.negro ?? 1); }, get farolero() { return F44; }, nivelNave: () => nv,
     /** antes de dar paso: el Farolero en su sitio. La nave llega después, sin tirones */
