@@ -23,7 +23,7 @@ export function estilo() {
 #sub{z-index:41}.tactil #cartel{bottom:auto;top:4%;font-size:.86rem;max-width:62vw}@media (max-height:480px){.dilema{font-size:1.02rem}#final dl{font-size:.8rem}#final dt{margin-top:.5em}}</style>`);
   document.body.insertAdjacentHTML('beforeend', '<div id="lamina"></div><div id="final"></div><div id="cartel" role="status"></div><div class="dilema i"></div><div class="dilema d"></div>');
 }
-export const ROT = { teclado: { tiro: 'Clic izq.', izq: 'Clic izq.', der: 'Clic der.', usar: 'E' }, tactil: { tiro: 'Tiro', izq: 'Lado izq.', der: 'Lado der.', usar: 'Bajar' }, ps: { tiro: 'R2', izq: 'L1', der: 'R1', usar: '✕' }, xbox: { tiro: 'RT', izq: 'LB', der: 'RB', usar: 'A' } };
+export const ROT = { teclado: { tiro: 'Clic izq.', izq: 'Clic izq.', der: 'Clic der.', usar: 'E' }, tactil: { tiro: 'Tiro', izq: 'Lado izq.', der: 'Lado der.', usar: 'Bajar' }, ps: { tiro: 'R2', izq: 'L1', der: 'R1', usar: '✕' }, xbox: { tiro: 'RT', izq: 'LB', der: 'RB', usar: 'A' }, nintendo: { tiro: 'ZR', izq: 'L', der: 'R', usar: 'B' } };
 /** cartel([['tiro', 'Disparar'], ...]) o cartel('texto'); sin nada, se quita */
 export function cartel(L, E) { const e = $('#cartel'); if (!L) { e.classList.remove('on'); return; } const r = ROT[E?.tipo] || ROT.teclado, h = typeof L === 'string' ? L : L.map(([k, t]) => `<span>${k ? `<kbd>${r[k] || k}</kbd>` : ''}${t}</span>`).join(''); if (e.innerHTML !== h) e.innerHTML = h; e.classList.add('on'); }
 export const callaSub = () => { const s = $('#sub'); s.style.opacity = 0; s.classList.remove('va'); }, seg = t => Math.max(1.7, .9 + t.length * .062);

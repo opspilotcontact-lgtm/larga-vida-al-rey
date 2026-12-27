@@ -15,7 +15,7 @@ import { Amarre } from './espacio_amarre.js';
 import { vivir } from './espacio_viva.js';
 import './trama.js';      // el objetivo y lo que se arrastra de un sitio a otro
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, $ = q => document.querySelector(q), Q = new URLSearchParams(location.search), guarda = (k, d) => { try { return localStorage.getItem('demo.' + k) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('demo.' + k, v); } catch { /* sin almacenamiento */ } }, amor = THREE.MathUtils.damp, C = THREE.MathUtils.clamp;
-const ROT = { tactil: { salto: 'Saltar', cuerda: 'Cuerda', mano: 'Coger', atar: 'Usar', aire: 'Aire', dar: 'Dar cuerda', tirar: 'Tirar', tiro: 'Disparar' }, teclado: { salto: 'Espacio', cuerda: 'Clic izq.', mano: 'Clic der.', atar: 'E', aire: 'R', dar: 'S', tirar: 'G', tiro: 'Q' }, ps: { salto: '○', cuerda: 'R2', mano: 'R1', atar: '✕', aire: '□', dar: 'L2', tirar: '↑', tiro: '△' }, xbox: { salto: 'B', cuerda: 'RT', mano: 'RB', atar: 'A', aire: 'X', dar: 'LT', tirar: '↑', tiro: 'Y' } };
+const ROT = { tactil: { salto: 'Saltar', cuerda: 'Cuerda', mano: 'Coger', atar: 'Usar', aire: 'Aire', dar: 'Dar cuerda', tirar: 'Tirar', tiro: 'Disparar' }, teclado: { salto: 'Espacio', cuerda: 'Clic izq.', mano: 'Clic der.', atar: 'E', aire: 'R', dar: 'S', tirar: 'G', tiro: 'Q' }, ps: { salto: '○', cuerda: 'R2', mano: 'R1', atar: '✕', aire: '□', dar: 'L2', tirar: '↑', tiro: '△' }, xbox: { salto: 'B', cuerda: 'RT', mano: 'RB', atar: 'A', aire: 'X', dar: 'LT', tirar: '↑', tiro: 'Y' }, nintendo: { salto: 'A', cuerda: 'ZR', mano: 'R', atar: 'B', aire: 'Y', dar: 'ZL', tirar: '↑', tiro: 'X' } };
 const G = window.DEMO = { listo: false, jugando: false, manual: false, N };
 
 async function arranca() {

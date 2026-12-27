@@ -2,6 +2,7 @@
 // La usan menu.js, index.html y espacio.html. Con ?sitio=<id> la página forma parte de la partida; sin él es la prueba suelta de siempre, con los ajustes puestos. Cómo se añade un sitio: docs/produccion/partida.md
 import { paso, tienePaso, videoDe } from './paso.js';
 import { MOVIL, hayMando } from './movil.js';
+import { perfil, dibujoDe, mandos as losMandos } from './mando.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), raiz = document.documentElement, cuerpo = document.body, dormir = ms => new Promise(r => setTimeout(r, ms));
 export const lee = (k, d) => { try { return localStorage.getItem('demo.' + k) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('demo.' + k, v); } catch { /* sin almacenamiento */ } }, num = (k, d) => { const v = parseFloat(lee(k, d)); return Number.isFinite(v) ? v : d; }, lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
@@ -40,11 +41,11 @@ export const guardado = {
 };
 
 // ---------------------------------------------------------------- la dificultad: TODOS los números, aquí y en ningún otro sitio (docs/produccion/partida.md, «Dificultad»)
-/* dano: lo que te quitan · vida: cuánto aguanta el enemigo · balas: las que encuentras · cura: lo deprisa que te rehaces · aviso: lo que tarda en llegar un golpe (y entre golpe y golpe) · pilladas: veces que el carguero te cuenta antes de dejarlo correr */
+/* dano: lo que te quitan · vida: cuánto aguanta el enemigo · rey: lo mismo, solo El Rey · balas: las que encuentras · cura: lo deprisa que te rehaces · aviso: lo que tarda en llegar un golpe (y entre golpe y golpe) · pilladas: veces que el carguero te cuenta antes de dejarlo correr */
 export const DIFICULTAD = {
-  historia: { nombre: 'Historia', que: 'Para seguir la historia sin atascarte', dano: .3, vida: .55, balas: 1.6, cura: 1.8, aviso: 1.35, pilladas: 1 },
-  normal: { nombre: 'Normal', que: 'Como está pensado', dano: .75, vida: .8, balas: 1, cura: 1, aviso: 1, pilladas: 2 },
-  dura: { nombre: 'Dura', que: 'Pegan más, aguantan más y avisan menos', dano: 1.15, vida: 1.05, balas: .6, cura: .6, aviso: .85, pilladas: 4 }
+  historia: { nombre: 'Historia', que: 'Para seguir la historia sin atascarte', dano: .3, vida: .55, rey: .3, balas: 1.6, cura: 1.8, aviso: 1.35, pilladas: 1 },
+  normal: { nombre: 'Normal', que: 'Como está pensado', dano: .75, vida: .8, rey: .5, balas: 1, cura: 1, aviso: 1, pilladas: 2 },
+  dura: { nombre: 'Dura', que: 'Pegan más, aguantan más y avisan menos', dano: 1.15, vida: 1.05, rey: 1, balas: .6, cura: .6, aviso: .85, pilladas: 4 }
 };
 export const dif = () => DIFICULTAD[op.dificultad] || DIFICULTAD.normal, ponDif = k => { op.dificultad = k; pon('dificultad', k); };
 // ---------------------------------------------------------------- ajustes: los mismos en el menú y en cada sitio
@@ -53,7 +54,8 @@ export const letras = () => { raiz.style.setProperty('--sub', op.subTam); cuerpo
 const LAZARO = '<svg viewBox="-80 -112 160 190" aria-hidden="true"><path d="M-62 -34 L-70 -96 L-32 -62 L0 -108 L32 -62 L70 -96 L62 -34 A70 70 0 1 1 -62 -34 Z M0 -40 A46 46 0 1 0 0.01 -40 Z" fill="currentColor" fill-rule="evenodd"/><circle cy="6" r="22" fill="#a3170d"/></svg>';
 
 /** La tabla de mandos es la que ya trae cada página en su portada de prueba */
-const tabla = () => { const t = $('#menu table')?.cloneNode(true); if (!t) return ''; t.className = 'mandos'; t.querySelectorAll('tr').forEach(r => { if (/Otro robot/.test(r.textContent)) r.remove(); }); return t; };
+const LETRAS = { xbox: { '✕': 'A', '○': 'B', '□': 'X', '△': 'Y', L1: 'LB', R1: 'RB', L2: 'LT', R2: 'RT' }, nintendo: { '✕': 'B', '○': 'A', '□': 'Y', '△': 'X', L1: 'L', R1: 'R', L2: 'ZL', R2: 'ZR' } };
+const tabla = () => { const t = $('#menu table')?.cloneNode(true); if (!t) return ''; t.className = 'mandos'; t.querySelectorAll('tr').forEach(r => { if (/Otro robot/.test(r.textContent)) r.remove(); }); const g = losMandos()[0], q = LETRAS[g ? dibujoDe(g.id) : 'ps']; if (q) t.querySelectorAll('td').forEach(d => { d.innerHTML = d.innerHTML.replace(/[✕○□△]|\b[LR][12]\b/g, k => q[k] || k); }); return t; };
 /** La chapa, la hoja y cómo se recorren con teclado, mando y dedo. M: { estado, foco, mando, conMando } · h: activo() si se atiende ahora, despierta(), son(), aplica(), seguir(), alCerrar(), tecla(e) y boton() se quedan con la pulsación si devuelven true */
 export function interfaz(M, h) {
   if (!$('#hoja')) $('#ui').insertAdjacentHTML('beforeend', `<section id="hoja" hidden aria-labelledby="hoja-t"><header>${LAZARO}<h2 id="hoja-t"></h2></header><div id="clausulas"></div><footer><button id="volver" data-f><b aria-hidden="true">×</b>Volver</button></footer></section>`);
@@ -75,7 +77,7 @@ export function interfaz(M, h) {
     parte('Imagen'); f('Calidad', elige('Calidad', [['ultra', 'Ultra'], ['alta', 'Alta'], ['media', 'Media']], op.calidad || 'alta', v => { op.calidad = v; pon('calidad', v); }), jugando || MOVIL); f('Brillo', escala('Brillo', .6, 1.6, .05, op.brillo, v => { op.brillo = v; pon('brillo', v); aplica(); }));
     parte('Sonido'); f('General', escala('Volumen general', 0, 1, .05, op.vol, v => { op.vol = v; pon('vol', v); aplica(); })); f('Música', escala('Volumen de la música', 0, 1, .05, op.musica, v => { op.musica = v; pon('vol.musica', v); aplica(); })); f('Voces', escala('Volumen de las voces', 0, 1, .05, op.voces, v => { op.voces = v; pon('vol.voces', v); aplica(); }));
     parte('Subtítulos'); f('Subtítulos', elige('Subtítulos', sino, op.sub, v => { op.sub = v; pon('sub', +v); aplica(); })); f('Tamaño', elige('Tamaño de los subtítulos', [[1, 'Normal'], [1.3, 'Grande'], [1.65, 'Enorme']], op.subTam, v => { op.subTam = v; pon('sub.tam', v); aplica(); }));
-    parte('Mandos'); f('Sensibilidad', escala('Sensibilidad', .3, 2.5, .05, op.sens, v => { op.sens = v; pon('sens', v); aplica(); }, por)); f('Invertir eje', elige('Invertir el eje vertical', sino, op.inv, v => { op.inv = v; pon('invertir', +v); aplica(); })); f('Vibración', elige('Vibración', sino, op.vib, v => { op.vib = v; pon('vibracion', +v); aplica(); if (v) tiembla(.5, .3, 140); })); f('Acciones largas', elige('Acciones largas', [[false, 'Dejar pulsado'], [true, 'Alternar']], op.alterna, v => { op.alterna = v; pon('mantener', +!v); aplica(); }));
+    parte('Mandos'); f('Sensibilidad', escala('Sensibilidad', .3, 2.5, .05, op.sens, v => { op.sens = v; pon('sens', v); aplica(); }, por)); f('Invertir eje', elige('Invertir el eje vertical', sino, op.inv, v => { op.inv = v; pon('invertir', +v); aplica(); })); f('Aceptar', elige('Botón de aceptar', [['auto', 'Automático'], ['no', 'Como viene'], ['si', 'Cambiar A y B']], perfil.cruce, v => { perfil.cruce = v; pon('mando.cruce', v); })); f('Dibujos', elige('Dibujos del mando', [['auto', 'Auto'], ['ps', 'PlayStation'], ['xbox', 'Xbox'], ['nintendo', 'Nintendo']], perfil.dibujo, v => { perfil.dibujo = v; pon('mando.dibujo', v); })); f('Vibración', elige('Vibración', sino, op.vib, v => { op.vib = v; pon('vibracion', +v); aplica(); if (v) tiembla(.5, .3, 140); })); f('Acciones largas', elige('Acciones largas', [[false, 'Dejar pulsado'], [true, 'Alternar']], op.alterna, v => { op.alterna = v; pon('mantener', +!v); aplica(); }));
     enfoca(focos()[0], true, true);
   }
   const mandos = () => { abreHoja('Mandos', 'mandos'); clau.append(tabla()); enfoca($('#volver'), true, true); };
@@ -106,7 +108,7 @@ const ESTILO = `#corte{position:fixed;inset:0;z-index:50;background:#000;opacity
 const EN_SITIO = `body #cruz{display:block!important}body #accion{display:flex!important}body #vida:not([hidden]){display:flex!important}#ui{z-index:60}#ui[hidden]{display:none!important}.en-pausa :is(#cruz,#accion,#vida,#aviso,#sub,#fin,#pista){visibility:hidden!important}#pista{position:fixed;left:50%;top:12%;transform:translateX(-50%);max-width:86vw;text-align:center;font-size:1.15rem;text-shadow:0 1px 5px #000,0 0 14px #000;opacity:0;transition:opacity .6s;pointer-events:none}#pista.on{opacity:1}#fin b{font-family:Placa,sans-serif!important;letter-spacing:.05em}`;
 const corte = {
   el: null,
-  pon(s, ya = false) { if (!this.el) { hojaDe(ESTILO + AJUSTADO); this.el = Object.assign(document.createElement('div'), { id: 'corte' }); this.el.setAttribute('role', 'status'); this.el.innerHTML = '<div class="chapa"></div><div class="espera"></div>'; cuerpo.append(this.el); } const c = this.el.firstChild; c.replaceChildren(); if (s) { c.innerHTML = '<h2></h2><p class="hora"></p><p class="sigue">' + (MOVIL ? 'Toca o pulsa ✕' : 'Seguir') + '</p><i class="hilo"></i>'; c.children[0].textContent = s.nombre; c.children[1].textContent = s.hora; } this.el.classList.toggle('ya', ya); this.el.offsetWidth; this.el.classList.add('on'); },
+  pon(s, ya = false) { if (!this.el) { hojaDe(ESTILO + AJUSTADO); this.el = Object.assign(document.createElement('div'), { id: 'corte' }); this.el.setAttribute('role', 'status'); this.el.innerHTML = '<div class="chapa"></div><div class="espera"></div>'; cuerpo.append(this.el); } const c = this.el.firstChild; c.replaceChildren(); if (s) { c.innerHTML = '<h2></h2><p class="hora"></p><p class="sigue">' + (MOVIL ? 'Toca o pulsa ' + (LETRAS[losMandos()[0] ? dibujoDe(losMandos()[0].id) : 'ps']?.['✕'] || '✕') : 'Seguir') + '</p><i class="hilo"></i>'; c.children[0].textContent = s.nombre; c.children[1].textContent = s.hora; } this.el.classList.toggle('ya', ya); this.el.offsetWidth; this.el.classList.add('on'); },
   quita() { this.el.classList.remove('ya', 'tarda', 'lista'); this.el.offsetWidth; this.el.classList.remove('on'); }
 };
 /** Cierra a negro con el nombre del destino, guarda y cambia de página. destino null: al menú. para(): lo que haya que callar o parar cuando ya no se ve */

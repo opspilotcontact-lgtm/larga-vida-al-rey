@@ -98,7 +98,7 @@ function saber() {
 const marca = e => { hojaI.querySelectorAll('.en').forEach(x => x.classList.remove('en')); e?.classList.add('en'); };
 function pinta(foco) {
   const h = $n('header'); for (const [k, t] of [['llevas', 'Lo que llevas'], ['sabes', 'Lo que sabes']]) { const b = $n('button', k === pest ? 'act' : '', t); b.dataset.k = 'p:' + k; b.onclick = () => pestana(k); h.append(b); } const x = $n('button', 'x', 'Cerrar'); x.dataset.k = 'x'; x.onclick = () => inventario.cierra(); h.append(x);
-  const t = tipo(), pie = t === 'tactil' ? 'El juego espera.' : t === 'teclado' ? 'Flechas o ratón: mirar · E o Intro: elegir · Q: cambiar de hoja · Tab, I o Esc: cerrar' : `Cruceta: mirar · ${t === 'xbox' ? 'A' : '✕'}: elegir · ${t === 'xbox' ? 'LB, RB' : 'L1, R1'}: cambiar de hoja · ${t === 'xbox' ? 'B' : '○'}: cerrar`;
+  const t = tipo(), pie = t === 'tactil' ? 'El juego espera.' : t === 'teclado' ? 'Flechas o ratón: mirar · E o Intro: elegir · Q: cambiar de hoja · Tab, I o Esc: cerrar' : `Cruceta: mirar · ${{ xbox: 'A', nintendo: 'B' }[t] || '✕'}: elegir · ${{ xbox: 'LB, RB', nintendo: 'L, R' }[t] || 'L1, R1'}: cambiar de hoja · ${{ xbox: 'B', nintendo: 'A' }[t] || '○'}: cerrar`;
   hojaI.replaceChildren(h, pest === 'llevas' ? llevas() : saber(), $n('footer', '', pie)); ficha();
   if (pest === 'llevas') { const e = hojaI.querySelector(`[data-k="${foco}"]`) || hojaI.querySelector('.c[data-k]'); if (e) { if (!sel && e.dataset.k !== 'ok') { sel = e.dataset.k; ficha(); } marca(e); e.scrollIntoView({ block: 'nearest' }); } }
 }

@@ -59,7 +59,7 @@ export async function crear({ renderer, scene, cam, J, E, F, H, SO, salas, propi
   const marca = r => { tM = r?.roto ? .35 : .13; cruz.dataset.m = r?.roto ? 'roto' : 'dado'; };
   J.blancos = () => [...cajas, ...M.mallas];
   /* mientras se levanta no se le hace nada. Con el vientre cerrado, las rodillas encajan un 30 % (niveles.md §5) */
-  const herirle = (parte, p, n, hacia, d, op) => { d /= dif().vida; if (M.est === 'sentado' || M.est === 'levanta') { M.levantarse(); return { z: M.zonaDe(parte), roto: false }; } if (/^rodilla/.test(M.zonaDe(parte)) && !M.expuesto) d *= .3; const r = M.golpe(parte, p, n, hacia, d, op); if (r.z === 'nucleo' && parte !== 'nucleo' && ++chapa === 9) aviso('La chapa no le hace casi nada. Cuando pega, abre el pecho. O las rodillas.', 4.5); ultimo = op.tipo === 'bala' ? 'apagon' : 'romo'; return r; };
+  const herirle = (parte, p, n, hacia, d, op) => { d /= dif().rey; if (M.est === 'sentado' || M.est === 'levanta') { M.levantarse(); return { z: M.zonaDe(parte), roto: false }; } if (/^rodilla/.test(M.zonaDe(parte)) && !M.expuesto) d *= .3; const r = M.golpe(parte, p, n, hacia, d, op); if (r.z === 'nucleo' && parte !== 'nucleo' && ++chapa === 9) aviso('La chapa no le hace casi nada. Cuando pega, abre el pecho. O las rodillas.', 4.5); ultimo = op.tipo === 'bala' ? 'apagon' : 'romo'; return r; };
   J.alDar = (h, n, d, dn) => {
     const o = h.object, parte = o.userData.parte; if (!parte) { F.impacto(h.point, n, o.userData.sup); return; }
     // hacia dónde va la bala es d; rey.js empuja con eso

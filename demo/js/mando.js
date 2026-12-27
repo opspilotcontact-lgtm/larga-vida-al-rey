@@ -5,7 +5,16 @@ const B0 = { pressed: false, touched: false, value: 0 }, bt = (v, p = v > .35) =
 /** la cruceta que llega como un eje: ocho pasos de -1 a 1 en el sentido del reloj desde arriba; suelta, fuera de ese rango */
 const cruceta = v => { if (!Number.isFinite(v) || v < -1.05 || v > 1.05) return [0, 0, 0, 0]; const i = Math.round((v + 1) * 3.5); return [i === 7 || i <= 1, i >= 3 && i <= 5, i >= 5 && i <= 7, i >= 1 && i <= 3]; };
 const SONY = /054c|sony|dualshock|dualsense|wireless controller|playstation/i;
-export function normal(p) {
+// Los mandos en modo Nintendo llegan a Safari (iPhone, iPad, Mac) por la letra y no por el sitio: su A está a la derecha, y «aceptar» caía ahí. SDL lo corrige igual (SDL_mfijoystick.m, has_nintendo_buttons).
+// Safari se reconoce por el nombre que pone, «… Extended Gamepad»; los demás navegadores ya los dan por el sitio.
+const NINTENDO = /057e|nintendo|pro controller|joy-?con|switch/i, XBOX = /xbox|xinput|045e/i, dejado = (k, d) => { try { return localStorage.getItem('demo.' + k) || d; } catch { return d; } };
+/** lo elegido en Ajustes: cruce = auto | si | no · dibujo = auto | ps | xbox | nintendo */
+export const perfil = { cruce: dejado('mando.cruce', 'auto'), dibujo: dejado('mando.dibujo', 'auto') };
+export const esNintendo = id => NINTENDO.test(id) && !XBOX.test(id), cruzado = id => perfil.cruce === 'auto' ? esNintendo(id) && /extended gamepad/i.test(id) : perfil.cruce === 'si';
+/** qué letras se enseñan */
+export const dibujoDe = id => perfil.dibujo !== 'auto' ? perfil.dibujo : XBOX.test(id) ? 'xbox' : esNintendo(id) ? 'nintendo' : 'ps';
+export function normal(p) { const q = coloca(p); if (!cruzado(p.id)) return q; const B = [...q.buttons]; [B[0], B[1], B[2], B[3]] = [B[1], B[0], B[3], B[2]]; return { id: q.id, index: q.index, connected: true, mapping: 'standard', timestamp: q.timestamp, vibrationActuator: q.vibrationActuator, axes: q.axes, buttons: B }; }
+function coloca(p) {
   if (p.mapping === 'standard') return p; const b = i => p.buttons[i] || B0, a = p.axes, L = Array.from({ length: 17 }, (_, i) => b(i)), M = { id: p.id, index: p.index, connected: true, mapping: 'standard', timestamp: p.timestamp, vibrationActuator: p.vibrationActuator };
   const quieto = reposo.get(p.id + p.index) || [];
   if (SONY.test(p.id) && p.buttons.length >= 12 && a.length >= 6) { L[0] = b(1); L[1] = b(2); L[2] = b(0); M.axes = [a[0], a[1], a[2], a[5]].map(eje); }      // PlayStation sin traducir: □ ✕ ○ △ y la palanca derecha en 2 y 5
