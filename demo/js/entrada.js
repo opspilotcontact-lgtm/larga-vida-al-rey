@@ -1,4 +1,5 @@
 // Mando de consola, teclado y ratón hablando el mismo idioma: cada lado del cuerpo tiene su botón.
+import './mando.js';      // un solo mando y con los botones en su sitio
 const aj = (k, d) => { try { return localStorage.getItem('demo.' + k) ?? d; } catch { return d; } };
 const zona = (v, d = .15) => Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d), curva = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
 // Mando estándar: 0 ✕ · 1 ○ · 2 □ · 3 △ · 4 L1 · 5 R1 · 6 L2 · 7 R2 · 8 opciones izq. · 9 opciones · 10 L3 · 11 R3 · 12 arriba
@@ -22,7 +23,7 @@ export class Entrada {
   get sy() { return this.inv ? -1 : 1; }
   boton(b, on) { this.raton[b] = on; if (on) { this.P[b] = true; this.tipo = 'teclado'; } }
   get r() { return ROTULO[this.tipo]; }
-  pad() { for (const p of navigator.getGamepads?.() || []) if (p?.connected && p.buttons.length > 10) return p; return null; }
+  pad() { for (const p of navigator.getGamepads?.() || []) if (p?.connected && p.buttons.length > 7) return p; return null; }
   /** Lee todo una vez por fotograma. nuevo = recién pulsado, suelto = recién soltado, mano = mantenido */
   leer(falso = null) {
     const g = falso || this.pad(), h = {}, P = this.P, otra = {}, tk = n => (TECLA[n] || []).some(c => (P[c] && (otra[n] = true), this.K[c] || P[c])), rt = (b, n) => (P[b] && (otra[n] = true), this.raton[b] || !!P[b]); for (const n in BOTON) h[n] = tk(n); this.P = {};      // P: lo que se ha pulsado desde la última lectura, aunque ya se haya soltado. Un clic más corto que un fotograma también cuenta

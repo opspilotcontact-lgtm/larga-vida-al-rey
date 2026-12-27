@@ -1,7 +1,8 @@
 // Teléfono con mando y horizontal, y lo del mando que vale también en PC. Lo importa partida.js, así que corre ANTES de que ninguna página cree su gráfica.
+import './mando.js';      // un solo mando y con los botones en su sitio
 const ua = navigator.userAgent;
 export const MOVIL = /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-export const hayMando = () => !!window.DEMO?.mando || [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.buttons.length > 10);
+export const hayMando = () => !!window.DEMO?.mando || [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.buttons.length > 7);
 const pausa = () => { window.PARTIDA?.pausa?.(); window.MENU?.pausa?.(); };      // cada una solo actúa si de verdad se está jugando
 addEventListener('gamepaddisconnected', () => { if (!hayMando()) pausa(); }); addEventListener('gamepadconnected', () => mira());
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
