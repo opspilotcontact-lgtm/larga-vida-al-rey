@@ -3,10 +3,12 @@
 <style>body{margin:0;padding:24px;background:#0b0d0c;color:#d9cfb6;font:17px/1.5 system-ui,sans-serif}h1{font-size:24px;margin:0 0 8px;color:#f3cd80}#b{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}#b span{padding:8px 12px;border:1px solid #6b5d3e;border-radius:4px;min-width:34px;text-align:center}#b .on{background:#f3cd80;color:#111}small{color:#9d9479;display:block;overflow-wrap:anywhere}a{color:#f3cd80}</style></head>
 <body><h1>Probar el mando</h1><p id="t">Pulsa cualquier botón del mando.</p><div id="b"></div><p id="e"></p><small id="d"></small><p><a href="menu.html">Volver al juego</a></p>
 <script type="module">
-import { mandos, crudos } from './js/mando.js';
+import { mandos } from './js/mando.js';
 const $ = i => document.getElementById(i), N = ['✕ / A', '○ / B', '□ / X', '△ / Y', 'L1', 'R1', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'], S = N.map(n => { const s = document.createElement('span'); s.textContent = n; $('b').append(s); return s; });
-const paso = () => { requestAnimationFrame(paso); const R = crudos(), g = mandos()[0];
+let avisos = 0, teclas = 0; addEventListener('gamepadconnected', () => avisos++); addEventListener('keydown', () => teclas++);
+const todos = () => { try { return [...(Navigator.prototype.getGamepads?.call(navigator) || [])]; } catch (e) { return []; } };      // sin filtrar nada: lo que diga el navegador
+const paso = () => { requestAnimationFrame(paso); const R = todos().filter(Boolean), g = mandos()[0];
   $('t').textContent = !Navigator.prototype.getGamepads ? 'Este navegador no admite mandos. Abre el enlace en Safari o en Chrome.' : g ? 'Mando detectado. Pulsa los botones: tienen que encenderse.' : 'Pulsa cualquier botón del mando. Si no cambia nada, el navegador no lo está recibiendo.';
   S.forEach((s, i) => s.classList.toggle('on', !!g && (g.buttons[i]?.pressed || g.buttons[i]?.value > .35))); $('e').textContent = g ? 'Palancas: ' + g.axes.map(v => v.toFixed(1)).join('  ') : '';
-  $('d').textContent = (R.map(p => `${p.id} · ${p.mapping || 'sin traducir'} · ${p.buttons.length} botones, ${p.axes.length} ejes`).join(' | ') || 'Ningún mando') + ' · seguro: ' + isSecureContext + ' · ' + navigator.userAgent; }; paso();
+  $('d').textContent = (R.map(p => `${p.id} · ${p.mapping || 'sin traducir'} · ${p.buttons.length} botones, ${p.axes.length} ejes`).join(' | ') || 'Ningún mando') + ` · avisos: ${avisos} · teclas: ${teclas} · huecos: ${todos().length} · a la vista: ${document.hasFocus()}` + ' · seguro: ' + isSecureContext + ' · ' + navigator.userAgent; }; paso();
 </script></body></html>
