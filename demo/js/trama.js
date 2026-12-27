@@ -46,7 +46,8 @@ export function dirige(sitio, { G = window.DEMO, sub = null, calla = null } = {}
   /** en «Lo que sabes», la primera: el encargo y lo que toca ahora */
   const apuntaHoja = () => { const s = bolsa.estado.saber; for (const id of ['meta', 'albaran']) { const i = s.findIndex(q => q.id === id); if (i >= 0) s.splice(i, 1); } if (AL?.[0]) bolsa.sabe('albaran', 'Recoger: ' + AL[0], `${AL[1]}.\nCon quién: ${AL[2]}.\nAhora: ${meta}`); else if (meta) bolsa.sabe('meta', 'Ahora', meta); };
   addEventListener('keydown', e => { if (hoja && !hoja.hidden && e.code !== 'KeyH' && !e.repeat) guardaHoja(); });
-  const T = LISTOS[sitio] = {
+  const T = window.TRAMA = LISTOS[sitio] = {
+    get destino() { return meta === CORONA.metas.pelea ? null : G.donde?.[meta] || DONDE[meta] || null; },
     sitio, sabe, apunta, get hablando() { return !!act || cola.length > 0; }, get texto() { return meta; }, get frase() { return act?.[1] || ''; },
     una: k => !una.has(k) && !!una.add(k),
     /** el objetivo, y las pistas que van llegando si pasa el rato: [[frases], [frases]] */

@@ -2,6 +2,7 @@
 // las vitrinas de manivela y todo lo que se suelta o se cae. La pelea contra El Rey está en corona_rey.js; sus puntos y medidas, en docs/produccion/corona.md §12.
 import * as THREE from 'three';
 import { marca } from './marca.js';
+import { vivir } from './corona_viva.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, C = THREE.MathUtils.clamp, ss = x => { x = C(x, 0, 1); return x * x * (3 - 2 * x); };
 export const titulo = 'La Corona', texto = 'Un desguace entero, en órbita. En el centro no está el trono: está la cena.', nota = '', principal = 'nave', suelo = 'suelo', lejos = 90;
 export const inicio = { p: [0, 0, 24], yaw: 0 }, menu = { de: [0, 1.65, 8.4], a: [0, 2, -7], lente: 17.5 }, bruma = { densidad: .016, color: [.9, .92, 1], luz: 1, largo: 34, techo: 9 };
@@ -45,7 +46,7 @@ export const opPagina = g => ({ clave: 'corona_' + (g === suelo ? 'suelo' : 'fij
 // ---- fuego: el brasero manda; los dos bidones acompañan
 const FUEGOS = []; export function humos(H) { FUEGOS.push(H.fuego(new V3(0, 1.47, -8.62), { tam: .52, luz: .8, humo: .35 }), H.fuego(new V3(6.8, .78, 2), { tam: .34, luz: .35, humo: .6 }), H.fuego(new V3(-2.95, .78, 6.9), { tam: .3, luz: .25, humo: .6 }), H.llama(new V3(0, .905, -.02), { tam: .06, luz: .1, humo: 0 })); }
 
-export function crear({ G, nave, scene, renderer = G.renderer, info, luz, salas, mov, J, cam, copias, alta, vestir, SO, E }) {
+export function crear({ G, nave, scene, renderer = G.renderer, info, luz, salas, mov, J, cam, copias, alta, vestir, SO, E, aviso }) {
   const casa = info.mueve || {}, W = new M4(), Q0 = new THREE.Quaternion(), un = new V3(1, 1, 1), _a = new V3(), _b = new V3(), todo = f => { for (const m of nave.children) f(m); for (const l of Object.values(copias)) l.forEach(f); for (const g of Object.values(mov)) g.traverse(f); };
   todo(o => { if (o.isMesh && o.material.emissiveMap) { o.material.emissive.set(0xffffff); o.material.emissiveIntensity = EMI; } });
   for (const [k, g] of Object.entries(mov)) if (/_luna_|_cristal|hermano_luna/.test(k)) g.traverse(o => { if (!o.isMesh) return; Object.assign(o.material, { transparent: true, opacity: .1, depthWrite: false, roughness: .06, normalMap: null, side: THREE.DoubleSide }); o.material.map = null; o.material.color.set(0xc8d4dc); o.userData.sinAO = true; o.castShadow = false; o.renderOrder = 3; o.material.needsUpdate = true; });
@@ -87,7 +88,8 @@ export function crear({ G, nave, scene, renderer = G.renderer, info, luz, salas,
   marca(renderer).then(M => { const P = [{ n: 'plantilla_lazaro', p: [1.46, 1.5, 16.5], hacia: [-1, 0, 0], ancho: .4, gasto: .44, giro: .05, holgura: .1 }, { n: 'plantilla_lazaro', p: [-2.33, 1.5, 13.25], hacia: [1, 0, 0], ancho: .6, gasto: .4, holgura: .1 }], ropa = s => m => { vestir(m, 'aire', { sala: s, clave: 'marca' }); m.envMap = s.env || m.envMap; return m; }; const sup = []; nave.traverse(o => o.isMesh && !o.userData.sinAO && sup.push(o)); for (const l of Object.values(copias)) sup.push(...l); const o = M.malla(P, ropa(salas[0]), sup); scene.add(o); G.marca = { M, o }; }).catch(e => console.warn('marca', e));
 
   const pez = mov.pez_vivo, cuelgan = ['arana', 'megafonia', 'iman', 'tapiz_escalera', 'tapiz_grua', 'tapiz_pez', 'tapiz_mesa', 'tapiz_nada'].map(pieza).filter(Boolean), P0 = pez?.position.clone(); let tL = 0, fl = 1;
-  return {
+  const X = vivir({ G, J, E, cam, SO, aviso });
+  const yo = {
     pisar: alturaSuelo, suelo: alturaSuelo, pieza, tumbar, soltar, petalos, vitrinas: VIT, ocultarEspejo: [cielo],
     /** rompe o repone un pétalo: su trozo del reloj del suelo se queda sin color */
     petalo(i, vivo = false) { petalos[i] = vivo; if (mov['petalo' + i]) mov['petalo' + i].visible = vivo; dibujaVidriera(lie, petalos); tv.needsUpdate = true; },
@@ -95,6 +97,7 @@ export function crear({ G, nave, scene, renderer = G.renderer, info, luz, salas,
     brasero(k) { fl = k; if (FUEGOS[0]) FUEGOS[0].k = k; }, pinta,
     accion() { const u = usos(); if (!u) { tUso = 0; return null; } return { ...u, k: tUso / u.seg }; },
     paso(dt, simular, t) {
+      X.paso(dt, simular, t);
       if (simular) { const u = usos(); if (u && E.mano.usar && (uso === u.id || E.nuevo.usar)) { uso = u.id; tUso += dt; if (tUso >= u.seg) { tUso = 0; uso = null; if (u.id === 'coge') { caja.cogido = true; mov.inhibidor_entero.visible = false; if (mov.museo_hueco) mov.museo_hueco.visible = true; suena('recoger', { v: .5 }); } else { u.v.on = true; suena('m_chirrido', { v: .25, r: 1.3, p: u.v.p }); } } } else { tUso = 0; uso = null; } }
       for (const v of VIT) if (v.on && v.k < 1) { v.k = Math.min(1, v.k + dt / 1.6); v.m.quaternion.copy(v.q).multiply(Q0.setFromAxisAngle(_a.set(1, 0, 0), -ss(v.k) * 12.6)); v.l.position.y = v.y - .45 * ss(v.k); v.m.updateMatrixWorld(true); v.l.updateMatrixWorld(true); }
       for (const p of vivas) p.va?.paso(dt);
@@ -105,4 +108,5 @@ export function crear({ G, nave, scene, renderer = G.renderer, info, luz, salas,
       cielo.material.uniforms.t.value = t; pinta();
     }
   };
+  const propia = yo.accion; X.pegar(yo); yo.accion = propia; return yo;
 }

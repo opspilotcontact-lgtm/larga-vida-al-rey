@@ -43,9 +43,9 @@ export const guardado = {
 // ---------------------------------------------------------------- la dificultad: TODOS los números, aquí y en ningún otro sitio (docs/produccion/partida.md, «Dificultad»)
 /* dano: lo que te quitan · vida: cuánto aguanta el enemigo · rey: lo mismo, solo El Rey · balas: las que encuentras · cura: lo deprisa que te rehaces · aviso: lo que tarda en llegar un golpe (y entre golpe y golpe) · pilladas: veces que el carguero te cuenta antes de dejarlo correr */
 export const DIFICULTAD = {
-  historia: { nombre: 'Historia', que: 'Para seguir la historia sin atascarte', dano: .3, vida: .55, rey: .3, balas: 1.6, cura: 1.8, aviso: 1.35, pilladas: 1 },
-  normal: { nombre: 'Normal', que: 'Como está pensado', dano: .75, vida: .8, rey: .5, balas: 1, cura: 1, aviso: 1, pilladas: 2 },
-  dura: { nombre: 'Dura', que: 'Pegan más, aguantan más y avisan menos', dano: 1.15, vida: 1.05, rey: 1, balas: .6, cura: .6, aviso: .85, pilladas: 4 }
+  historia: { nombre: 'Historia', que: 'Para seguir la historia sin atascarte', dano: .3, vida: .55, rey: .3, prisa: .4, balas: 1.6, cura: 1.8, aviso: 1.35, pilladas: 1 },
+  normal: { nombre: 'Normal', que: 'Como está pensado', dano: .75, vida: .8, rey: .6, prisa: 1, balas: 1, cura: 1, aviso: 1, pilladas: 2 },
+  dura: { nombre: 'Dura', que: 'Pegan más, aguantan más y avisan menos', dano: 1.15, vida: 1.05, rey: 1, prisa: 1.3, balas: .6, cura: .6, aviso: .85, pilladas: 4 }
 };
 export const dif = () => DIFICULTAD[op.dificultad] || DIFICULTAD.normal, ponDif = k => { op.dificultad = k; pon('dificultad', k); };
 // ---------------------------------------------------------------- ajustes: los mismos en el menú y en cada sitio
@@ -73,7 +73,7 @@ export function interfaz(M, h) {
   /** jugando: la calidad no se puede cambiar sin volver a cargar */
   function ajustes(jugando) {
     abreHoja('Ajustes', 'ajustes'); let c = 0, n = 0; const parte = t => { const e = document.createElement('h3'); e.textContent = `${++c} · ${t}`; clau.append(e); n = 0; }, f = (r, k, i) => fila(`${c}.${++n}`, r, k, i), sino = [[true, 'Sí'], [false, 'No']], por = x => x.toFixed(2).replace('.', ',');
-    parte('Juego'); f('Dificultad', elige('Dificultad', Object.entries(DIFICULTAD).map(([k, d]) => [k, d.nombre]), DIFICULTAD[op.dificultad] ? op.dificultad : 'normal', ponDif));
+    parte('Juego'); f('Dificultad', elige('Dificultad', Object.entries(DIFICULTAD).map(([k, d]) => [k, d.nombre]), DIFICULTAD[op.dificultad] ? op.dificultad : 'normal', ponDif)); f('Ayuda para orientarte', elige('Ayuda para orientarte', [['siempre', 'Siempre'], ['pierdo', 'Si me pierdo'], ['nunca', 'Nunca']], lee('guia', 'pierdo'), v => pon('guia', v)));
     parte('Imagen'); f('Calidad', elige('Calidad', [['ultra', 'Ultra'], ['alta', 'Alta'], ['media', 'Media']], op.calidad || 'alta', v => { op.calidad = v; pon('calidad', v); }), jugando || MOVIL); f('Brillo', escala('Brillo', .6, 1.6, .05, op.brillo, v => { op.brillo = v; pon('brillo', v); aplica(); }));
     parte('Sonido'); f('General', escala('Volumen general', 0, 1, .05, op.vol, v => { op.vol = v; pon('vol', v); aplica(); })); f('Música', escala('Volumen de la música', 0, 1, .05, op.musica, v => { op.musica = v; pon('vol.musica', v); aplica(); })); f('Voces', escala('Volumen de las voces', 0, 1, .05, op.voces, v => { op.voces = v; pon('vol.voces', v); aplica(); }));
     parte('Subtítulos'); f('Subtítulos', elige('Subtítulos', sino, op.sub, v => { op.sub = v; pon('sub', +v); aplica(); })); f('Tamaño', elige('Tamaño de los subtítulos', [[1, 'Normal'], [1.3, 'Grande'], [1.65, 'Enorme']], op.subTam, v => { op.subTam = v; pon('sub.tam', v); aplica(); }));

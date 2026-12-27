@@ -2,6 +2,7 @@
 // abrirla despacio (callado, entero) o reventarla de un toque (ya, medio premio y ruido). Con la lista pasando, el ruido te descubre aunque estés escondido.
 // El reparto cambia en cada partida. Los textos de las etiquetas son [PROPUESTA].
 import * as THREE from 'three';
+import { escuchaEncargos } from './encargos.js';
 
 export function vivir({ X, scene, salas, vestir }) {
   const mats = {}, mat = s => mats[s] ||= (() => { const m = new THREE.MeshStandardMaterial({ color: 0xcfc6b0, roughness: .85 }); vestir(m, 'aire', { sala: salas.find(q => q.n === s), clave: 'viva' }); return m; })();
@@ -25,7 +26,9 @@ export function vivir({ X, scene, salas, vestir }) {
     caja('v_r3', [-3.95, 1.15, -24.52], Z, 'REPUESTOS · no tocar (Capataz).', null, 'rincon'),
     caja('v_tripu', [3.9, 1.12, -28.34], Z, 'DE LA TRIPULACIÓN · cuando había.', ['La caja de la tripulación', 'Aquí hubo tripulación. Dejaron esto sin abrir.'])
   ];
+  escuchaEncargos((q, t) => X.dice(t, q));
   X.pon(cajas,
+    lee('v_cartas', [3.9, .62, -28.34], Z, 'LUIS MARI · correos', 'Una saca atada con su etiqueta.\nTres sobres con tu calle: el bar, el portal de las bombonas y la puerta de Hank.', ['La saca de Luis Mari', 'Tres cartas para tu calle. Te las llevas.']),
     lee('v_albaran', [-3.07, .75, -3.5], E, 'Albarán de recogida', 'Recogida 3:12. Todo lo del pueblo que no se mueva.\nLo que se mueva, también.\nEntrega: arriba.', ['El albarán', 'Lo recogen todo a la misma hora y lo suben.']),
     lee('v_parte', [-6.37, 1.45, -22.1], E, 'Parte del almacén', 'Cuatrocientos ganchos. Uno libre.\nNota del encargado: «El que falte, que se presente. No se admiten excusas ni bajas».', ['El gancho libre', 'Cuatrocientos ganchos y uno sin nada. Lo tienen apuntado.'], 'rincon'),
     { id: 'v_estanteria', p: [.95, 1.15, 3.1], radio: 1.7, que: 'Mirar en la estantería', seg: 1.2, roce: ['m_lata', { v: .12 }], son: ['recoger', {}] });

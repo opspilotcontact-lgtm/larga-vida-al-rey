@@ -1,6 +1,7 @@
 // El cuartel que responde: taquillas, cestos, mesas y papeles de quien pasó aquí la noche. Se enchufa al explorar() de trama_cuartel.js; las siete cosas de allí siguen donde estaban.
 // El reparto cambia en cada partida (semilla del lugar en la bolsa). Los textos de los papeles son [PROPUESTA].
 import * as THREE from 'three';
+import { escuchaEncargos } from './encargos.js';
 const PAPEL = 0xcfc6b0, VERDE = 0x3d4433, MADERA = 0x5d4630;
 
 export function vivir({ X, scene, salas, vestir, mov, oye, J }) {
@@ -12,7 +13,12 @@ export function vivir({ X, scene, salas, vestir, mov, oye, J }) {
   const registra = (id, p, que, gira, extra = {}) => ({ id, p, que, radio: 1.9, fino: .82, seg: 1.1, roce: ['m_lata', { v: .15 }], son: ['m_chapa', { v: .25 }], gira, ...extra });
   const llave = () => { if (mov.llave_tubo) mov.llave_tubo.visible = false; }, l = X.P.get('llave'); if (l) { l.que = 'Coger la llave de tubo'; l.da = { pieza: 'tubo', chapa: 1 }; l.hace = llave; if (X.hecho('llave')) llave(); }
 
+  escuchaEncargos((q, t) => X.dice(t, q));
+  caja(.09, .17, .05, 0x20261c, 'barracones', -14.85, .95, -4.4);      // el walkie colgado
   X.pon(
+    // ---- los encargos [PROPUESTA]
+    papel('v_percha', 'barracones', [-.9, .03, -11.55], .25, 'La etiqueta de una percha', 'RUIZ, bordado a mano.\nLa percha está vacía.', ['La percha de Ruiz', 'Falta una chaqueta. En la etiqueta pone RUIZ.']),
+    { id: 'v_walkie', p: [-14.85, .97, -4.4], radio: 1.9, fino: .85, que: 'Escuchar el walkie', veces: Infinity, sinPared: true, son: ['m_cerrojo', { v: .2, r: 1.8 }], sabe: ['El walkie', '«La chaqueta es de Ruiz. Que se la devuelvas».'], hace: () => X.dice('La chaqueta es de Ruiz. Que se la devuelvas.', 'VARELA') },
     // ---- la lavandería: lo de Asun
     registra('v_cesto', [-9.55, .5, 11.7], 'Registrar el cesto', arca('lavanderia', -9.55, .02, 11.75, Math.PI, MADERA), { roce: ['desenvainar', { v: .1, r: .6 }] }),
     registra('v_caldera', [-9.5, .55, 9.05], 'Mirar detrás de la caldera', arca('lavanderia', -9.5, .2, 9.0, 0), { seg: 1.6 }),

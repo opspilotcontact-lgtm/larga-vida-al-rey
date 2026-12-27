@@ -26,6 +26,7 @@ const V3 = THREE.Vector3, C = THREE.MathUtils.clamp, su = k => k * k * (3 - 2 * 
 export function explorar({ lugar, puntos = [], J, E, cam, aviso = () => {}, G = window.DEMO }) {
   const L = bolsa.lugar(lugar), P = new Map(), azarL = azar(L.semilla), ojo = new V3(), dir = new V3(), h = new V3(), q = new V3(); let meta = null, foco = null, k = 0, usado = false, tSub = 0, cola = [], moviendo = [], tAv = 0, cuentaAv = 0, inclina = 0, fijoY = 0, fijoP = 0; const inc = new V3(), son = (n, o) => { if (sonido.ctx?.()) sonido.son(n, o); };
   const X = { lugar, P, azar: azarL, semilla: L.semilla, alRuido: null, alHacer: null, otros: [], bolsa, hoja, ocupado: false, foco: null };
+  (window.EXPLORAS ||= []).push(X);      // guia.js: para el brillo de lo que se puede tocar
   const donde = p => typeof p.p === 'function' ? p.p() : p.v ||= new V3(...p.p), hecho = id => L.hechos[id]; X.hecho = hecho;
   X.pon = (...l) => { for (const p of l.flat()) { P.set(p.id, p); if (hecho(p.id)) { abre(p, true); p.ya?.(p, X); } } return X; };
   X.quita = id => P.delete(id); X.marca = (id, v = true) => { L.hechos[id] = v; bolsa.guarda(); };

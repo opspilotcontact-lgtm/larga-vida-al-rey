@@ -43,5 +43,7 @@ table{border-collapse:collapse;margin:1.1rem 0 .7rem;font-size:.9rem}th,td{text-
 <!-- A secas se entra por el menú; con cualquier parámetro, o con «?» solo, la prueba suelta de siempre -->
 <script type="module">if (!location.href.includes('?')) location.replace('menu.html'); else { const q = new URLSearchParams(location.search), { pagina } = await import('./js/partida.js'); if (q.has('cierre')) document.querySelector('#menu').style.visibility = 'hidden'; pagina(); await window.PARTIDA?.paso?.arranca; import(q.has('lugar') ? './js/lugar.js' : q.has('bucle') ? './js/bucle.js' : './js/main.js'); if (q.has('cierre')) import('./js/cierre.js').then(m => m.calle()); }</script>
 <script type="module" src="js/doblaje.js"></script>
+<script type="module" src="js/cuentas.js"></script>
+<script type="module" src="js/guia.js"></script>
 </body>
 </html>

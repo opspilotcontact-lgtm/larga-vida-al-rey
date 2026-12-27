@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { bolsa } from './bolsa.js';
 import { Arsenal } from './arsenal.js';
 import { MOVIL } from './movil.js';
+import { bombonas } from './bombona.js';
 const V3 = THREE.Vector3, C = THREE.MathUtils.clamp, $ = s => document.querySelector(s), ang = a => Math.atan2(Math.sin(a), Math.cos(a)), EN_ARMA = ['cargador_ampliado', 'silenciador', 'linterna_acoplable'];
 
 /** por dónde se puede andar, en casillas de 30 cm */
@@ -59,6 +60,8 @@ export async function ronda({ renderer, scene, cam, J, E, F, H, SO, salas, info,
   let antesB = null; const balas = () => { if (antesB === null) { J.reserva = bolsa.hay('balas'); antesB = J.reserva; } else if (J.reserva !== antesB) { bolsa.estado.balas = J.reserva; bolsa.guarda(); antesB = J.reserva; } else if (bolsa.hay('balas') !== J.reserva) J.reserva = antesB = bolsa.hay('balas'); };
   const levanta = () => { Object.assign(J, { hp: 100, vivo: true, rec: -1, tHerida: 9, pitch: 0, tInv: 1, tTumba: 0, tSale: 9, ruido: 0, tMuerte: 0, preso: false }); J.yaw = casa[2]; J.pos.set(casa[0], 0, casa[1]); J.v.set(0, 0, 0); J.modo = 'historia'; J.pelea.limpia?.(); J.pelea.cambiar('arma'); for (const q of M) if (q.m.vivo && q.l) { q.est = 'ronda'; q.ve = 0; q.m.nacer({ p: new V3(q.l[0][0], 0, q.l[0][1]), yaw: 0 }); q.i = 1; q.t = 0; } aviso('Te has levantado. Lo que llevabas sigue contigo.', 3.5); };
   G.pelea = { mapa: MAPA, maquinas: M, seVe, rehacer, monta, levanta }; G.final = null; $('#entrar').addEventListener('click', () => { if (MOVIL) jugar(true); });
+  // ---- las bombonas del sitio, si las hay
+  const B = X.bombas && bombonas({ scene, J, X, F, H, SO, herir, marca, todos, mapa: MAPA }); G.bombas = B;
   /** un tiro no se oye igual con la Oreja puesta */
   const oido = m => { const oir = m.oir.bind(m); m.oir = (p, f) => oir(p, p === J.pos && f > 2 ? (A ? A.ruidoTiro : 45) / 9 : f); };
   X.ronda = async () => { await monta(); for (const [i, l] of rondas.entries()) { if (X.hecho('perro_' + i)) continue; const m = await G.alojar('podenco', { p: [l[0][0], 0, l[0][1]], yaw: 0 }); m.cerebro = null; oido(m); M.push(nueva(m, l, i)); } J.robots = vivos(); };
@@ -68,6 +71,7 @@ export async function ronda({ renderer, scene, cam, J, E, F, H, SO, salas, info,
     paso(dt, simular) {
       balas(); A?.paso(dt); { const n = bolsa.nivel('linterna_acoplable'); if (G.lin && n !== nLin) { nLin = n; if (n) { G.lin.angle = n > 1 ? .56 : .46; G.lin.distance = 40; G.lin.color.set(0xfff0d8).multiplyScalar(n > 1 ? 2.8 : 1.9); } } }
       if (simular && !J.agachado) { const v = Math.hypot(J.v.x, J.v.z); J.ruido = Math.max(J.ruido, v > 3 ? .75 : v > 1 ? .32 : 0); } if (info.cols.length !== nCols && (tMapa -= dt) <= 0) { rehacer(); tMapa = .5; } if (!simular) { for (const q of M) if (q.m.vivo) q.m.parar(); return; }
+      B?.paso(dt);
       for (const q of M) { if (X.duelo) q.m.parar(); else piensa(q, dt); } J.robots = vivos().filter(m => m.vivo); if (!X.duelo && !M.some(q => q.est === 'caza') && J.modo === 'combate' && (tCae += dt) > 6) { J.cambiarModo('historia'); tCae = 0; }
       if (!J.vivo && J.tMuerte > 3) levanta();
     },

@@ -4,6 +4,7 @@ import { explorar, bolsa } from './explora.js';
 import { MONTAJES } from './recetas.js';
 import { cuantas } from './bolsa.js';
 import { tajo } from './tajo.js';
+import { escuchaEncargos } from './encargos.js';
 import { crearMundo } from './mundo.js';
 import * as SO from './sonido.js';
 const V3 = THREE.Vector3, son = (n, o) => SO.ctx?.() && SO.son(n, o), PI = Math.PI, nota = (f, p) => SO.ctx?.() && SO.pitido(f, f * .998, 1.1, .11, 'triangle', .6, p);
@@ -35,7 +36,7 @@ export function vivir(ctx, datosMundo) {
     caja(1.5, .74, .6, O, 6.9, .37, -12.75); pon(col(6.12, -13.1, 7.68, -12.42, .76, 'madera')); }
   quita(es(-2.4, -13.5, 10, -13.2)); pon(col(-2.4, -13.5, 4.52, -13.2, 9), col(5.48, -13.5, 10, -13.2, 9)); quita(es(6.8, -6.3, 7.9, -6.1));
   // la tienda por dentro: escaparates, mostrador y estantería
-  pon(col(3.6, -9.1, 4.03, -8.45), col(4.97, -9.1, 10.3, -8.45), col(3.5, -8.9, 3.85, -6), col(10.15, -8.9, 10.5, -6), col(3.8, -6.8, 6.62, -5.9, 1.1, 'madera'), col(8, -6.8, 10.3, -5.9, 1.1, 'madera'), col(6.55, -8.0, 9.7, -7.42, 1.05, 'madera'));
+  pon(col(3.6, -9.1, 4.03, -8.45), col(4.97, -9.1, 10.3, -8.45), col(3.5, -8.9, 3.85, -6), col(10.15, -8.9, 10.5, -6), col(3.8, -6.8, 6.36, -5.9, 1.1, 'madera'), col(8, -6.8, 10.3, -5.9, 1.1, 'madera'), col(6.95, -8.0, 9.7, -7.42, 1.05, 'madera'));
   const pMarron = pon(col(4.52, -13.55, 5.48, -13.3, 2.2, 'madera', 'marron')), pCristal = pon(col(6.88, -6.35, 7.84, -6.15, 2.3, 'cristal', 'cristal')), libra = c => () => quita(q => q === c);
   // ---------------------------------------------------------------- ruta B: solar, tapia rota, callejón de atrás, pasillo y la verja de listones junto al porche
   quita(es(-6, 14, 1, 14.2)); pon(col(-6.3, 13.9, -1.62, 14.2, 1.5), col(-.38, 13.9, 1.3, 14.2, 1.5), col(-6.6, 14.1, -6.2, 18.4), col(-6.6, 17.6, 14, 18.4), col(13, 14, 13.4, 18.4), col(6, 14, 13.4, 14.4), col(1, 13.9, 5.3, 14.2), col(5, 5.7, 5.3, 14.2), col(6, 6.9, 6.3, 14.2)); const verja = info.cols.find(es(5.3, 5.55, 6, 5.7));
@@ -115,6 +116,17 @@ export function vivir(ctx, datosMundo) {
   const mochila = new THREE.Group(); mochila.position.set(3.5, 1.35, -12.2); scene.add(mochila); caja(.18, .42, .34, 0x44502f, 0, 0, 0, { en: mochila }); caja(.08, .2, .26, 0x3a4528, .12, -.06, 0, { en: mochila }); caja(.03, .16, .03, 0x8a8378, .02, .28, 0, { en: mochila }); if (X.hecho('gancho')) mochila.visible = false;
   const caja24 = new THREE.Group(); caja24.position.set(8.7, 1.03, -7.65); scene.add(caja24); caja(.2, .1, .13, 0x6e5a2c, 0, .05, 0, { en: caja24, s: centro }); caja24.visible = !X.hecho('laotra'); cartel('LA OTRA', 8.95, 1.12, -7.6, -.2, .16, .09, centro); { const l = caja(.24, .03, .32, 0xb9ae94, 7.2, 1.03, -7.65, { s: centro, ry: .2 }); l.receiveShadow = true; } cartel('NO MIRAR', 6.9, .52, -12.44, 0, .22, .09); { const t = caja(.95, .035, .22, 0x8d7146, -4.8, .22, 7.2, { s: solar }); t.rotation.z = .04; } const nivel = caja(.5, .055, .035, 0xb08a2c, -4.8, .27, 7.2, { s: solar }); nivel.visible = !X.hecho('nivel');
   cartel('VUELVO\nENSEGUIDA', 6.35, 1.5, -5.42, 0, .34, .22, centro);
+  // ---- las bombonas que revientan: copias de la del callejón. Las tres del acertijo no se tocan
+  if (mov.bombona_suelta) X.bombas = { modelo: mov.bombona_suelta, pon, quita, sitios: [[-2.6, -9.6], [8.4, 15.2], [-.9, 16.6], [13.2, -3.6], [-10.4, -3.8]] };
+  // ---- los tres encargos: lo que se cierra aquí abajo [PROPUESTA]
+  escuchaEncargos((q, t) => setTimeout(() => X.dice(t, q), 900));
+  caja(.26, .1, .18, 0x8a2f22, -9.7, .09, 5.15, { s: centro });      // la fiambrera, en el escalón del bar
+  const saca = () => bolsa.sabido('espacio.cartas') || bolsa.sabido('carguero.v_cartas'), carta = (n, p, donde_) => ({ id: 'enc_carta' + n, p, que: 'Echar la carta ' + donde_, radio: 2.2, fino: .9, sinPared: true, seg: .7, si: saca, roce: ['desenvainar', { v: .12, r: 2 }], son: ['recoger', { v: .3 }], sabe: ['Carta entregada', 'La del reparto ' + donde_ + '.'] });
+  X.pon(
+    { id: 'enc_fiambrera', p: [-9.7, .2, 5.15], que: 'Mirar la fiambrera', radio: 2.2, fino: .85, sinPared: true, veces: Infinity, lee: { titulo: 'Una fiambrera', cuerpo: 'En la tapa, con esparadrapo:\nASUN · sale a las 6\n\nTodavía pesa.' }, sabe: ['La fiambrera', 'En el bar hay una fiambrera para Asun, que sale a las 6.'] },
+    carta(1, [-10.7, .35, 5.55], 'del bar'), carta(2, [1.5, .9, -6.75], 'del portal'), carta(3, [6.35, .55, -5.45], 'de la puerta de Hank'),
+    { id: 'enc_aviso', p: () => (X.carro ||= sitio('carro_compra'))().clone().setY(.95), que: 'Dejarle el aviso', radio: 2.3, fino: .85, sinPared: true, seg: 1, si: () => X.hecho('carro_compra') && bolsa.sabido('cuartel.v_walkie'), son: ['recoger', { v: .3 }], sabe: ['El aviso', 'Se lo has dejado en el carro: «Que la devuelvas».'] }
+  );
   // ---- qué hay en cada sitio, distinto en cada partida: siempre da para tres montajes
   X.reparte(['fuente', 'bidon', 'vending', 'botellines', 'carro_compra', 'tras_contenedor', 'cubo0', 'cubo1', 'cubo2', 'macetas', 'furgoneta', 'coche_barricada', 'cubo_volcado', 'caja_callejon', 'estante', 'ladrillos', 'caja_patio', 'caja_tapia', 'caja_atras', 'caja_pasillo'],
     [{ balas: 4 }, { balas: 6 }, { balas: 3 }, { balas: 4, trapo: 1 }, { balas: 5 }, { chapa: 1 }, { chapa: 1, trapo: 1 }, { chapa: 1 }, { chapa: 2 }, { trapo: 1 }, { trapo: 2 }, { trapo: 1, balas: 2 }, { pila: 1 }, { pila: 1, trapo: 1 }, { pieza: 'tubo' }, { pieza: 'foco' }, { pieza: 'altavoz', chapa: 1 }, { pieza: 'reloj' }, { bujia: 1, balas: 2 }, { pieza: 'muelle' }]);
@@ -155,7 +167,7 @@ export function vivir(ctx, datosMundo) {
     { t: () => 'Tu mochila, en lo de Hank: para cargar con ello', ya: () => X.hecho('gancho'), a: () => J.pos.z > -6 ? (X.hecho('cristal') ? [7.4, -6.3] : [-3.7, -7]) : J.pos.z < -13.4 ? (J.pos.x < 4.4 || J.pos.x > 5.6 ? [5, -14.2] : [5, -12.5]) : J.pos.x < -2.3 ? [-3.2, -14.5] : [3.5, -12.2] },
     { t: () => 'Montar algo en el banco de Rafa: para subir armado', ya: () => MONTAJES.some(m => bolsa.nivel(m.id) > 0), a: () => [-5.24, -5.1] }
   ];
-  const faltan = () => COSAS.filter(c => !c.ya()); X.faltan = () => faltan().map(c => c.t());
+  const faltan = () => COSAS.filter(c => !c.ya()); X.faltan = () => faltan().map(c => c.t()); X.cerca = () => faltan().map(c => c.a()).sort((a, b) => Math.hypot(a[0] - J.pos.x, a[1] - J.pos.z) - Math.hypot(b[0] - J.pos.x, b[1] - J.pos.z))[0] || [9, 6.4];
   const lejos = c => { const [x, z] = c.a(); return Math.hypot(x - J.pos.x, z - J.pos.z); }, hacia = c => { const [x, z] = c.a(), dx = x - J.pos.x, dz = z - J.pos.z, s = Math.sin(J.yaw), k = Math.cos(J.yaw), g = Math.atan2(dx * k - dz * s, -dx * s - dz * k); return ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round(g / (PI / 4)) + 8) % 8] + ' ' + Math.max(1, Math.round(Math.hypot(dx, dz))) + ' m'; };
   let caja_ = null, pintado = '', tPinta = 0;
   const pinta = dt => {

@@ -18,14 +18,15 @@ export const RECUERDA = {
 };
 
 export const LAB = {
-  metas: { mike: 'Llega hasta Mike. Está detrás de la mesa', sujeta: 'Quédate con Mike', cajon: 'Abre el cajón de abajo del banco de trabajo', sal: 'Ya tienes los planos. Vuelve con John' },
+  metas: { mike: 'Llega hasta Mike. Está detrás de la mesa', sujeta: 'Quédate con Mike', cajon: 'Abre el cajón de abajo del banco, donde te ha dicho Mike', planos: 'Coge los planos', walkie: 'Contesta al walkie', sal: 'Vuelve con John: la puerta por la que entraste' },
   entra: [['MIKE', '¿Has traído la cena?', 2.4], ['DAVE', 'Mike. ¿Dónde estás?', 2.2], ['MIKE', 'Detrás de la mesa. No corras, que se despierta.', 3.2]],
   pistaMike: [[['MIKE', 'Agáchate. Si no haces ruido, ni te mira.', 3]], [['MIKE', 'O dale por detrás. El cable le sale de la espalda.', 3.4]], [['MIKE', 'Detrás de la mesa, Dave. Donde la vela.', 3]]],
-  habla: [['DAVE', 'Te la he traído antes. Está en la mesa.', 2.6], ['MIKE', '¿Has dejado la furgoneta en medio?', 2.4], ['DAVE', 'He venido andando.', 1.8], ['MIKE', '¿Andando? Con lo vago que eres.', 2.6], ['DAVE', '¿Quién te ha hecho esto?', 2.2], ['MIKE', 'Me ha mirado, Dave. Como si el que sobrara fuera yo.', 3.6], ['MIKE', 'Las manda con el casco. A todas.', 2.6], ['MIKE', 'En el cajón de abajo están los planos. Se atasca. Hay que levantarlo un poco.', 4], ['MIKE', 'Sujeta.', 1.6], ['DAVE', '¿El qué?', 1.3], ['MIKE', 'Tú sujeta y no preguntes. Como con la escalera.', 3]],
+  // orden: quién eres para él → qué ha pasado → quién lo manda → qué necesita de ti → sujeta. Lo nuevo es [PROPUESTA].
+  habla: [['MIKE', '¿Dave? Mi hermano, andando hasta aquí. Con lo vago que eres.', 3.8] /* [PROPUESTA] */, ['DAVE', '¿Quién te ha hecho esto?', 2.2], ['MIKE', 'El R-7. Ese de ahí colgado. Me ha dado un golpe en el costado.', 4] /* [PROPUESTA] */, ['MIKE', 'Me ha mirado, Dave. Como si el que sobrara fuera yo.', 3.8], ['MIKE', 'Las manda con el casco. A todas.', 3], ['MIKE', 'En el cajón de abajo están los planos. Se atasca. Hay que levantarlo un poco.', 4.6], ['MIKE', 'Y el walkie. Hank tiene el otro.', 3] /* [PROPUESTA] */, ['MIKE', 'Sujeta.', 1.8], ['DAVE', '¿El qué?', 1.5], ['MIKE', 'Tú sujeta y no preguntes. Como con la escalera.', 3.4]],
   suelta: [['MIKE', 'Eh. Que no he dicho que sueltes.', 2.4]], teVas: [['MIKE', '¿Te vas ya?', 2.4]], silba: [['', 'Silba. Una nota, dos, tres. En la cuarta se le afloja la mano.', 4.4], ['', 'Falta la quinta.', 2.6]], solo: [['DAVE', 'Mike.', 1.6], ['', 'No contesta. Tiene la mano abierta.', 3]],
   despierta: [['', 'Detrás de ti suena una cadena.', 2]], pistaCajon: [[['DAVE', 'El de abajo. Levantarlo un poco.', 2.4]], [['DAVE', 'El banco de trabajo. Debajo del flexo.', 2.6]]],
-  cajon: { titulo: 'El cajón de Mike', cuerpo: [['Un aro de llaves', 'Siete gastadas. Es el suyo.'], ['Unos planos', 'Una plataforma, arriba del todo. En el centro, un casco dibujado a lápiz, y una raya de él a cada máquina del pueblo. Debajo pone: «Se apaga como se encendió. Poniéndoselo».'], ['Un sobre sin abrir', '«Por si algún día tengo que pedirte perdón».']] },
-  sal: [['HANK', '¿Dave? Soy Hank, el de la tienda. Perdona la hora.', 3.2], ['HANK', 'Estoy con uno que dice que sabe qué pasa.', 2.6], ['JOHN', 'John. De ese laboratorio sale una señal. Hacia arriba.', 3.4], ['DAVE', 'Es un casco. Las manda a todas. Tengo los planos.', 3], ['JOHN', '¿Y cómo se apaga?', 1.5], ['DAVE', 'Poniéndoselo.', 1.4], ['JOHN', 'En el cuartel queda una nave. Está lleno de ellos.', 3]]
+  cajon: { titulo: 'El cajón de Mike', cuerpo: [['Un aro de llaves', 'Siete gastadas. Es el suyo.'], ['Unos planos', 'Una plataforma, arriba del todo. En el centro, un casco dibujado a lápiz, y una raya de él a cada máquina del pueblo. Debajo pone: «Se apaga como se encendió. Poniéndoselo».'], ['Un sobre sin abrir', '«Por si algún día tengo que pedirte perdón».'], ['Un walkie', 'El de Mike. Hank tiene el otro.']] },
+  sal: [['HANK', '¿Dave? Soy Hank, el de la tienda. Perdona la hora.', 3.2], ['HANK', 'Es el walkie de Mike. Me dio el otro por si pasaba algo.', 3.6] /* [PROPUESTA] */, ['HANK', 'Estoy con uno que dice que sabe qué pasa.', 2.6], ['JOHN', 'John. De ese laboratorio sale una señal. Hacia arriba.', 3.4], ['DAVE', 'Es un casco. Las manda a todas. Tengo los planos.', 3], ['JOHN', '¿Y cómo se apaga?', 1.5], ['DAVE', 'Poniéndoselo.', 1.4], ['JOHN', 'En el cuartel queda una nave. Está lleno de ellos.', 3]]
 };
 
 export const CUARTEL = {
@@ -85,7 +86,7 @@ export const PISTAS_MUERTE = {
 };
 /** hacia dónde está cada objetivo, [x, z]. Si pasas 40 s sin acercarte, se indica */
 export const DONDE = {
-  [LAB.metas.mike]: [3.85, 2.5], [LAB.metas.sujeta]: [3.85, 2.5], [LAB.metas.cajon]: [3.3, -3.15], [LAB.metas.sal]: [-1.9, 3.35],
+  [LAB.metas.mike]: [3.85, 2.5], [LAB.metas.sujeta]: [3.85, 2.5], [LAB.metas.cajon]: [3.3, -3.15], [LAB.metas.sal]: [-1.9, 3.35], 'Ya los tienes. Sal por donde has entrado, sin despertarlo': [-1.9, 3.35],
   [CUARTEL.metas.habla]: [7.9, 4], [CUARTEL.metas.cruza]: [.8, -3], [CUARTEL.metas.nave]: [15, -4.35], [CUARTEL.metas.espera]: [5.9, -4.35],
   [CARGUERO.metas.entra]: [0, 0], [CARGUERO.metas.busca]: [-1.2, -11.65], [CARGUERO.metas.lista]: [-1, -11.65], [CARGUERO.metas.hank]: [-5.4, -23.5], [CARGUERO.metas.sal]: [0, -30],
   [CORONA.metas.sube]: [0, 7]

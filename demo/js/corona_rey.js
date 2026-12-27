@@ -59,7 +59,7 @@ export async function crear({ renderer, scene, cam, J, E, F, H, SO, salas, propi
   const marca = r => { tM = r?.roto ? .35 : .13; cruz.dataset.m = r?.roto ? 'roto' : 'dado'; };
   J.blancos = () => [...cajas, ...M.mallas];
   /* mientras se levanta no se le hace nada. Con el vientre cerrado, las rodillas encajan un 30 % (niveles.md §5) */
-  const herirle = (parte, p, n, hacia, d, op) => { d /= dif().rey; if (M.est === 'sentado' || M.est === 'levanta') { M.levantarse(); return { z: M.zonaDe(parte), roto: false }; } if (/^rodilla/.test(M.zonaDe(parte)) && !M.expuesto) d *= .3; const r = M.golpe(parte, p, n, hacia, d, op); if (r.z === 'nucleo' && parte !== 'nucleo' && ++chapa === 9) aviso('La chapa no le hace casi nada. Cuando pega, abre el pecho. O las rodillas.', 4.5); ultimo = op.tipo === 'bala' ? 'apagon' : 'romo'; return r; };
+  const herirle = (parte, p, n, hacia, d, op) => { d *= (op?.tipo === 'bala' ? 2.4 : 1.3) / dif().rey; /* las balas van contadas (cuentas.js): pocas, pero cada una cuenta */ if (M.est === 'sentado' || M.est === 'levanta') { M.levantarse(); return { z: M.zonaDe(parte), roto: false }; } if (/^rodilla/.test(M.zonaDe(parte)) && !M.expuesto) d *= .3; const r = M.golpe(parte, p, n, hacia, d, op); if (r.z === 'nucleo' && parte !== 'nucleo' && ++chapa === 9) aviso('La chapa no le hace casi nada. Cuando pega, abre el pecho. O las rodillas.', 4.5); ultimo = op.tipo === 'bala' ? 'apagon' : 'romo'; return r; };
   J.alDar = (h, n, d, dn) => {
     const o = h.object, parte = o.userData.parte; if (!parte) { F.impacto(h.point, n, o.userData.sup); return; }
     // hacia dónde va la bala es d; rey.js empuja con eso
@@ -112,7 +112,8 @@ export async function crear({ renderer, scene, cam, J, E, F, H, SO, salas, propi
     if (lejos) { anda(dt, p); if (!M.gt && ve && d < 1.9 && !M.destino && tGolpe < 0) pegar(p); return; }
     M.parar(); if (M.gt) { if (tGolpe < 0 && M.bajo(p)) tGolpe = rnd(.5, 1.1); else M.encara(p); return; } M.encara(p); if (tGolpe < 0 || ahi > 3.5) pegar(p);
   };
-  const pegar = p => { tGolpe = rnd(1.4, 2.6) * (fase > 2 ? .8 : 1) * dif().aviso; ahi = 0; const izq = !M.util('brazoD') || M.util('brazoI') && Math.random() < .5; izq ? M.barrido(p) : M.mazazo(p); };
+  const prisa = () => 1 + ([0, .15, .35, .55][fase] || 0) * dif().prisa;
+  const pegar = p => { tGolpe = rnd(1.4, 2.6) / prisa() * (fase > 2 ? .7 : 1) * dif().aviso; ahi = 0; const izq = !M.util('brazoD') || M.util('brazoI') && Math.random() < .5; izq ? M.barrido(p) : M.mazazo(p); };
 
   // ---- la galería: ahí arriba no llegaban sus golpes. Si te quedas, pega contra ella y te tira lo que tiembla [PROPUESTA]
   let tGal = 0, gal = null;
@@ -171,7 +172,8 @@ export async function crear({ renderer, scene, cam, J, E, F, H, SO, salas, propi
       }
       // sin nadie delante no piensa, pero tampoco se congela a medias
       M.cerebro = simular && !fin ? cerebro : null; if (fin && !M.muerta) M.parar();
-      M.paso(dt, simular && !fin ? J : null); M.sucesos.length = 0;
+      // cada fase va más deprisa entero (pasos, golpes y avisos): empieza pesado y acaba encima. Roto en el suelo o muriendo, a su paso
+      M.paso(dt * (fin || !J.vivo ? 1 : prisa()), simular && !fin ? J : null); M.sucesos.length = 0;
       // que nada se quede dentro de nada: los golpes lo adelantan sin mirar
       if (!['sentado', 'levanta', 'muerto'].includes(M.est)) { M.mueve(0, 0, .4); if (!MAPA.cabe(M.P.x, M.P.z, .25)) { const i = MAPA.cerca(M.P.x, M.P.z); if (i >= 0) { const q = MAPA.punto(i).sub(M.P).setY(0); M.P.addScaledVector(q, Math.min(1, dt * 1.8 / Math.max(q.length(), 1e-3))); } } }
       // tampoco dentro de ti: te aparta, y si estás contra algo, se aparta él
