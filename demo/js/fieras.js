@@ -15,7 +15,9 @@ export const FIERA = {
   podenco: { mano: .6, bala: .8, tope: .34, oye: 2.1, huele: .95, sorda: 1.7, salto: 7, muerde: 6, tira: .8, espera: [1.3, 2.2], bocina: 34, cada: .62, ladra: 7, ronca: 6 },
   farolero: { mano: .5, bala: .7, tope: .34, luz: 1.05, tarda: 1.5, olvida: 2, techo: 2.6, bajo: 1.4, grapa: 3, estoca: 6, espera: [1.6, 2.6], haz: 230, ancho: .25, sigue: 4.2, orbita: 2.7 },
   // el 25 % de frente con las placas echadas lo pone él mismo en dañar(). abre: lo que entra mientras se abre · carga: cada cuántos segundos embiste. ve: metros a los que te ve de pie · olvida: segundos sin verte
-  capataz: { mano: .5, bala: .6, tope: .12, abre: .35, carga: [5, 7.5], ve: 9, olvida: 7, remache: 10 }
+  capataz: { mano: .5, bala: .6, tope: .12, abre: .35, carga: [5, 7.5], ve: 9, olvida: 7, remache: 10,
+    // la taquilla: cuánto entra en la chapa según dónde estés · gira: lo que gira (1 = como en el banco) andando, pegando y cuando se revuelve · revuelve: segundos a su espalda antes de hacerlo · conOtros: con otro en pie manda más que pega
+    frente: .33, lado: .4, espalda: .55, gira: .72, pegando: .45, revuelta: 1.8, revuelve: 1.6, conOtros: .6, solo: .8 }
 };
 // con qué zona del R-7 suena y se cuenta cada pieza
 const COMO = z => /^oreja|candil|cabeza/.test(z) ? 'cabeza' : /^pata|^rodilla/.test(z) ? 'pierna' : z === 'bateria' || z === 'radiador' ? 'joroba' : /^rotor|pertiga|^brazo/.test(z) ? 'brazo' : 'torso';
@@ -183,13 +185,51 @@ function jefe(M, J, T) {
   /** lo tienes de espaldas: ahí están los pasadores y el radiador */
   M.deEspaldas = () => Math.cos(Math.atan2(J.pos.x - M.P.x, J.pos.z - M.P.z) - M.yaw) < -.35;
   M.empieza = (e, op) => e in LLEGA && M.equipo?.toca && !M.equipo.toca(M) ? false : empieza(e, op);
-  M.pega = (d, n, extra) => pega(d, n === 'carga' ? 'embestida' : n, extra);      // la carga rompe la guardia como la embestida del R-7
+  M.pega = (d, n, extra) => pega((J.robots || []).some(r => r !== M && r.vivo) ? d * T.conOtros : d * T.solo, n === 'carga' ? 'embestida' : n, extra);      // la carga rompe la guardia como la embestida del R-7
   M.zonaGolpe = v => !v ? 'cuerpo' : /cabeza|piloto/.test(v) ? 'cabeza' : /brazo|puno|hombro/.test(v) ? 'brazo' : /rodilla|pie|cadera/.test(v) ? 'pierna' : 'cuerpo';
   M.sitioGolpe = (g, S) => M.expuesto && M.deEspaldas() ? 'radiador' : S.mira && M.tieneParte(S.mira) ? S.mira : g.pega === 'pierna' || g.pega === 'cadera' ? cerca(['rodillaD', 'rodillaI']) || 'torso' : g.pega === 'agarra' || g.pega === 'brazo' ? cerca(['antebrazoD', 'antebrazoI']) || 'torso' : g.pega === 'cabeza' && (M.caido || M.tA >= 0) && M.tieneParte('cabeza') ? 'cabeza' : 'torso';
   M.parado = () => { if (!M.vivo || !/vara|empujon|barrido/.test(M.est)) return; for (const l of M.L) if (l.libre) M.planta(l); M.estar('tambalea'); M.hecho = {}; M.aturdido = 1.3; M.sacudon(0, -2.4, rnd(-1, 1)); };
+  /** desde dónde le llega: 1 de cara, -1 por la espalda */
+  const lado = () => Math.cos(Math.atan2(J.pos.x - M.P.x, J.pos.z - M.P.z) - M.yaw);
+  /** la taquilla: delante es puerta doble, rebota; detrás la chapa cede. Tirado en el suelo no hay puerta que valga */
+  const pegado = M.golpe;
+  M.golpe = (parte, p, n, dir, d, o = {}) => {
+    if (o.tipo === 'explosion' || M.caido) return pegado(parte, p, n, dir, d, o);
+    const c = lado(), delante = c > .35, detras = c < -.35; if (delante && M.zonaDe(parte) === 'radiador') parte = 'torso';      // desde delante no se llega al radiador
+    const z = M.zonaDe(parte), chapa = z === 'torso' || z === 'radiador' || z.startsWith('falda'), placas = M.tA >= 0 && M.placas.length > 0;
+    // abierto y con placas, lo de delante ya lo frena dañar(): aquí no se resta otra vez
+    if (chapa && z !== 'radiador' && !(delante && placas)) d *= delante ? T.frente : detras ? T.espalda : T.lado;
+    const r = pegado(parte, p, n, dir, d, o); if (!p || !chapa) return r;
+    if (delante) { rebota(p, n); r.dura = true; } else if (detras) cede(p, dir, r);
+    return r;
+  };
+  const rebota = (p, n) => { J.F.chispas(p, n?.clone() || M.frente(), 34, 1.3, 0xfff1c4); J.F.destello?.(p, 4, .07); SO.rebote(p, 1.4); SO.pitido(2300, 1500, .16, .055, 'triangle', .5, p); SO.son('m_yunque', { v: .5, p, r: 1.45 }); J.temblor(.14); J.v.addScaledVector(_a.set(J.pos.x - M.P.x, 0, J.pos.z - M.P.z).normalize(), .9); };
+  /** cada golpe por detrás hunde más la chapa y suelta lamas; al tercero seguido pierde el paso */
+  const cede = (p, dir, r) => {
+    const f = M.f, atras = dir.clone().negate(); f.cedido = (f.cedido || 0) + 1; M.forma('torso', 'abollada', Math.min(1, Math.max(f.cedido * .12, M.grado('torso') / 3))); for (const k of [1, 3, 5]) M.vLamas[k - 1] += rnd(2, 5);
+    J.F.chispas(p, atras, 22, 1, 0xff8a30); J.F.esquirla?.(p, atras, 3, 0x5d655a, 1.2); SO.son('m_plancha', { v: .75, r: rnd(.55, .72), p }); SO.son('m_desgarro', { v: .28, r: rnd(.7, .9), p, en: .03 }); M.sacudon(0, 1.6, rnd(-.7, .7));
+    if (r.muerto) return; f.seguidos = M.t - (f.tSeguido ?? -9) < 1.5 ? f.seguidos + 1 : 1; f.tSeguido = M.t;
+    if (M.tA < 0 && f.seguidos >= 3 && M.est === 'libre' && M.t - (f.tTambaleo ?? -9) > 6) { f.tTambaleo = M.t; f.seguidos = 0; for (const l of M.L) if (l.libre) M.planta(l); M.estar('tambalea'); M.hecho = {}; SO.son('m_viga', { v: .5, r: .8, p }); }
+  };
+  /** el vapor de humo.js, pegado a la espalda mientras dura. main.js crea H después de cargar las máquinas: se busca al usarlo */
+  let chorro = null; const boca = () => { const t = M.N.torso; t.updateWorldMatrix(true, false); t.localToWorld(chorro.p.set(0, .34, -.52)); chorro.dir.set(0, .28, -1).transformDirection(t.matrixWorld); };
+  const sopla = (dura, tam) => { const H = globalThis.DEMO?.H; if (!H?.vapor) return; chorro?.parar(); chorro = H.vapor(M.punto('radiador'), M.frente().negate(), { dura, tam }); boca(); };
+  const oye = M.alSonar; M.alSonar = (e, m) => { oye?.(e, m); if (e.n === 'vapor') sopla(e.dura, .55); else if (e.n === 'radiador_abre') sopla(e.dura - .3, .32); };
+  /** es lento de cintura, y más con un golpe en marcha: se le rodea. Si le dura demasiado alguien detrás, chirría y se revuelve */
+  const paso = M.paso.bind(M); M.paso = (dt, q) => {
+    const f = M.f; if (f && M.vivo && J?.pos) {
+      const cerca = hyp(J.pos.x - M.P.x, J.pos.z - M.P.z) < 2, libre = M.est === 'libre'; f.detras = cerca && libre && lado() < -.35 ? (f.detras || 0) + dt : Math.max(0, (f.detras || 0) - dt); f.vuelta = (f.vuelta || 0) - dt;
+      if (f.detras > T.revuelve) { f.detras = 0; f.vuelta = .9; M.sacudon(0, 0, 2); SO.son('m_chirrido', { v: .7, r: .7, p: M.P }); }
+      M.agil = M.t < f.quieto ? .1 : f.vuelta > 0 ? T.revuelta : libre || M.est === 'carga' ? T.gira : T.pegando;
+    }
+    paso(dt, q); if (chorro) { if (chorro.fin || !M.vivo) { chorro.parar(); chorro = null; } else boca(); }
+  };
+  const nace = M.nacer; M.nacer = (o = {}) => { chorro?.parar(); chorro = null; M.agil = T.gira; return nace(o); };
   /** por la espalda y cerrado: cada pasador que le quites es una placa que no se podrá echar */
   M.accion = () => {
     if (!M.vivo || M.tA >= 0 || M.caido || J.preso || !J.vivo || J.pelea.lado.izq.objeto && J.pelea.lado.der.objeto || !M.deEspaldas()) return null; const s = Math.sin(J.yaw), c = Math.cos(J.yaw), x = J.pos.x - s * .55, z = J.pos.z - c * .55; let m = null, dm = .6; for (const q of M.pasadores) if (q.puesto) { const d = hyp(q.p.x - x, q.p.z - z); if (d < dm) { dm = d; m = q.k; } }
+    // con la mano en el pasador no se entera: no se revuelve mientras tiras
+    if (m && J.entrada.mano.usar) { M.f.quieto = M.t + .15; M.f.detras = 0; M.parar(); }
     return m && { id: 'pasador', texto: 'Quitarle el pasador', mantener: .8, M, hacer() { const p = M.punto('pasador' + m); if (!M.quitarPasador(m)) return; J.pelea.gestoUsar?.('fino'); SO.son('m_barra', { v: .4, p, r: 1.7 }); SO.son('m_tuerca', { v: .5, p, en: .08 }); M.equipo?.anota('pasador', M, m); } };
   };
 }
