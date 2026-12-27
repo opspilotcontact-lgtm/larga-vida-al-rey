@@ -1,4 +1,5 @@
 // Lo que solo hace la calle: cielo, polvo o lluvia, cristales, óxido de los caídos, pilotos que respiran y los sitios que se pueden registrar.
+import { MOVIL, LIGERO } from './movil.js';
 import * as THREE from 'three';
 import { vivir } from './calle_viva.js';
 import { bolsa } from './bolsa.js';
@@ -77,7 +78,8 @@ export function crear(ctx) {
   const pisar = (x, z) => { const i = (x - X0) / cel | 0, j = (z - Z0) / cel | 0, h = i >= 0 && j >= 0 && i < W && j < H ? alt[j * W + i] : -9; return h > -1 ? h : .065; };
   // lo ya terminado (se llamó a la puerta) vuelve a estar por mirar: ha pasado gente
   if (bolsa.lugar('calle').hechos.meta) bolsa.rehaz('calle'); const X = G.explora = vivir(ctx, mundo), yo = {
-    alojados: async () => { await Promise.all([X.llega(), X.ronda?.()]).catch(e => console.warn('calle sin gente:', e.message)); await G.renderer.compileAsync(scene, cam); },
+    alojados: async () => { try { if (MOVIL) { await X.ronda?.(); if (!LIGERO) await X.llega(); } else await Promise.all([X.llega(), X.ronda?.()]); } catch (e) { console.warn('calle sin gente:', e.message); }      // en el teléfono, de uno en uno: a la vez, el pico lo cierra Safari
+      await G.renderer.compileAsync(scene, cam); },
     sitios, pisar, ocultarEspejo: [polvo],
     /** el sitio que piden las manos, si lo hay cerca y a la vista. Sin rótulo hasta que tenga texto; la mecánica la pone quien toque: DEMO.propio.sitio() */
     sitio() { cam.getWorldPosition(ojo); dir.set(0, 0, -1).applyQuaternion(cam.quaternion); let m = null, d0 = .9; for (const s of sitios) { h.copy(s.p).sub(ojo); const d = h.length(); if (d > 2.1) continue; const c = h.dot(dir) / d; if (c > d0) { d0 = c; m = s; } } return m; },

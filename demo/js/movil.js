@@ -8,13 +8,18 @@ addEventListener('gamepaddisconnected', () => { if (!hayMando()) pausa(); }); ad
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
 
 let mira = () => {};
+/** la página se cerró sola la última vez que se intentó entrar aquí (Safari la mata si pide demasiada memoria): se entra ligero, con texturas pequeñas y sin la gente de adorno */
+export let LIGERO = new URLSearchParams(location.search).has('ligero');
 if (MOVIL) {
+  { const k = 'demo.cae.' + (new URLSearchParams(location.search).get('sitio') || 'menu'); try { if (+localStorage.getItem(k) > 0) LIGERO = true; localStorage.setItem(k, 1 + +(localStorage.getItem(k) || 0)); } catch { /* sin guardar */ }
+    // salir por las buenas, o llevar un rato jugando, borra la cuenta. Si ya hizo falta ir ligero, se queda ligero
+    const bien = () => { try { LIGERO ? localStorage.setItem(k, 1) : localStorage.removeItem(k); } catch { /* sin guardar */ } }; addEventListener('pagehide', bien); const mide = setInterval(() => { if (window.DEMO?.jugando) { clearInterval(mide); setTimeout(bien, 45000); } }, 1000); }
   // ---- memoria: las texturas mayores de 1024 las encoge three solo, y las sombras tampoco pasan de ahí
   const TOPE = +(new URLSearchParams(location.search).get('tope') || 1024);
   for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const lee = C.prototype.getParameter; C.prototype.getParameter = function (p) { const v = lee.call(this, p); return p === 0x0D33 ? Math.min(v, TOPE) : v; }; }
   // las comprimidas (KTX2) no las toca ese tope: se les quitan los niveles grandes al subirlas, que ya vienen con los pequeños hechos
-  // en la calle y el carguero caben enteras (419 y 321 MB) y encogidas se notaban; el laboratorio y el menú no caben
-  const TOPE_C = /[?&]lugar=(calle|carguero|cuartel)/.test(location.search) ? 2048 : TOPE;      // el cuartel y La Corona, enteros, pedían 600 MB
+  // en el carguero y el cuartel caben enteras y encogidas se notaban. La calle, con vecinos, perros y el Ortopeda, pedía 560 MB y Safari la cerraba: encogida
+  const TOPE_C = LIGERO ? 512 : /[?&]lugar=(carguero|cuartel)/.test(location.search) ? 2048 : TOPE;      // el cuartel y La Corona, enteros, pedían 600 MB
   if (window.WebGL2RenderingContext) { const P = WebGL2RenderingContext.prototype, salta = new WeakMap(), pide = P.texStorage2D, sube = P.compressedTexSubImage2D, COMPRIMIDO = f => f >= 0x83F0 && f <= 0x83F3 || f >= 0x8C4C && f <= 0x8C4F || f >= 0x8E8C && f <= 0x8E8F || f >= 0x9270 && f <= 0x93DD;
     P.texStorage2D = function (t, niveles, f, w, h) { if (t === this.TEXTURE_2D) { let k = 0; while (COMPRIMIDO(f) && k < niveles - 1 && Math.max(w >> k, h >> k) > TOPE_C && !((w >> k + 1) % 4) && !((h >> k + 1) % 4)) k++; salta.set(this.getParameter(this.TEXTURE_BINDING_2D), k); niveles -= k; w >>= k; h >>= k; } return pide.call(this, t, niveles, f, w, h); };
     P.compressedTexSubImage2D = function (t, nivel, ...r) { const k = t === this.TEXTURE_2D && salta.get(this.getParameter(this.TEXTURE_BINDING_2D)) || 0; if (nivel >= k) sube.call(this, t, nivel - k, ...r); }; }
