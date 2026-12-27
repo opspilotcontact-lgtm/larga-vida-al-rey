@@ -12,14 +12,19 @@ export const SITIOS = [
   { id: 'laboratorio', nombre: 'Laboratorio', hora: '3:52', cap: 2, url: 'index.html?enemigo=r7',
     acaba(G, m, dt) { if (!G.final || G.final === 'caes' || !G.J.vivo) { m.t = 0; return false; } m.t += dt; return m.t > 4.5 && !G.V.hablando || m.t > 11; },
     trae: ['assets/r7.glb', 'assets/arma.glb', 'assets/manos.glb', 'assets/cuerpo.glb'] },
+  { id: 'cuartel', nombre: 'Cuartel', hora: '5:42', cap: 4, url: 'index.html?lugar=cuartel', pista: 'La nave está en el hangar, al fondo del patio', acaba: G => G.nave4 && G.J.pos.x > 11.2 && Math.abs(G.J.pos.z + 4.35) < 1.6,
+    trae: ['fijo.glb', 'lugar.json', 'luz_aire.webp', 'luz_m_luna.webp', 'luz_m_cielo.webp'].map(n => 'assets/lugares/cuartel/' + n) },
+  { id: 'espacio', nombre: 'Campo de rocas', hora: '6:06', cap: 5, url: 'espacio.html', acaba: G => G.amarre?.est === 'fin' && G.amarre.tf > 8,
+    trae: ['nave.glb', 'luz.webp', 'sitios.glb', 'cosas.glb', 'manos.glb', 'tierra.webp', 'regolito.webp', 'rotulos.webp'].map(n => 'assets/espacio/' + n) },
+  { id: 'carguero', nombre: 'Carguero', hora: '6:20', cap: 5, url: 'index.html?lugar=carguero', pista: 'La esclusa está al fondo', acaba: G => G.J.pos.z < -31.4,
+    trae: ['fijo.glb', 'gente.glb', 'lugar.json', 'luz_aire.webp'].map(n => 'assets/lugares/carguero/' + n) },
   { id: 'calle', nombre: 'Calle', hora: '9:10', cap: 6, url: 'index.html?lugar=calle&estado=c', pista: 'La casa de Dave está al otro lado de la calle, detrás de la furgoneta',
     empieza(G, m) { const p = G.info.puntos_uso.find(q => q.n === 'puerta de Sarah')?.pos || [9, 1.2, 6.4], { J, E } = G; G.propio.accion = () => { if (m.fin || Math.abs(J.pos.x - p[0]) > 1.1 || p[2] - J.pos.z > 1.9 || Math.cos(J.yaw) > -.4) return null; if (E.nuevo.usar) { m.fin = true; for (const en of [0, .24]) G.SO.son('golpeSeco', { v: .6, r: 1.25, en }); } return { texto: 'Llamar' }; }; },
     acaba: (G, m, dt) => m.fin && (m.t += dt) > .8,
     trae: ['assets/lugares/calle/comun.glb', 'assets/lugares/calle/c/fijo.glb', 'assets/lugares/calle/c/lugar.json', 'assets/lugares/calle/c/luz_m_cielo.webp', 'assets/lugares/detalle/asfalto.webp', 'assets/lugares/detalle/ladrillo.webp'] },
-  { id: 'espacio', nombre: 'Campo de rocas', hora: '6:06', cap: 5, url: 'espacio.html', acaba: G => G.amarre?.est === 'fin' && G.amarre.tf > 8,
-    trae: ['nave.glb', 'luz.webp', 'sitios.glb', 'cosas.glb', 'manos.glb', 'tierra.webp', 'regolito.webp', 'rotulos.webp'].map(n => 'assets/espacio/' + n) },
-  { id: 'carguero', nombre: 'Carguero', hora: '6:20', cap: 5, url: 'index.html?lugar=carguero', pista: 'La esclusa está al fondo', acaba: G => G.J.pos.z < -31.4,
-    trae: ['fijo.glb', 'gente.glb', 'lugar.json', 'luz_aire.webp'].map(n => 'assets/lugares/carguero/' + n) }
+  { id: 'corona', nombre: 'La Corona', hora: '3:12', cap: 8, url: 'index.html?lugar=corona', pista: 'El trono está al fondo',      // sin pelea todavía: se acaba al quedarse un momento ante el trono
+    acaba(G, m, dt) { const p = G.J.pos; m.t = Math.hypot(p.x, p.z + 6.2) < 1.3 ? (m.t || 0) + dt : 0; return m.t > 5; },
+    trae: ['fijo.glb', 'lugar.json', 'luz_aire.webp', 'luz_m_luna.webp', 'luz_m_brasero.webp'].map(n => 'assets/lugares/corona/' + n) }
 ];
 const sitioDe = id => SITIOS.find(s => s.id === id) || null; export const siguiente = id => SITIOS[SITIOS.findIndex(s => s.id === id) + 1] || null;
 const direccion = s => s ? s.url + (s.url.includes('?') ? '&' : '?') + 'sitio=' + s.id : 'menu.html';

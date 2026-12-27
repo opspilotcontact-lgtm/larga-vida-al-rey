@@ -17,7 +17,9 @@ import { crearAmbiente } from './ambiente.js';
 import * as SO from './sonido.js';
 import * as carguero from './lugar_carguero.js';
 import * as calle from './lugar_calle.js';
-const LUGARES = { carguero, calle };
+import * as corona from './lugar_corona.js';
+import * as cuartel from './lugar_cuartel.js';
+const LUGARES = { carguero, calle, corona, cuartel };
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), G = window.DEMO = { listo: false, jugando: false }, NOMBRE = Q.get('lugar'), PROPIO = LUGARES[NOMBRE], EST = PROPIO?.estados ? (PROPIO.estados.includes((Q.get('estado') || '').toLowerCase()) ? Q.get('estado').toLowerCase() : PROPIO.estados[0]) : '', R = `assets/lugares/${NOMBRE}/${EST && EST + '/'}`;
 const guarda = (k, d) => { try { return localStorage.getItem('demo.' + k) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('demo.' + k, v); } catch { /* sin almacenamiento */ } }, amor = THREE.MathUtils.damp;
 
@@ -84,7 +86,7 @@ async function empezar() {
   const lin = new THREE.SpotLight(0xfff0d8, 0, 26, .33, .65, 2); lin.position.set(.16, -.14, -.05); lin.target.position.set(0, -.02, -4); cam.add(lin, lin.target); lin.castShadow = false;
   const E = new Entrada(), D = con ? { arma: cosas[0], manos: cosas[1], cuerpo: cosas[2] } : hueco(); if (con) for (const o of Object.values(D)) o.traverse(m => { if (m.isMesh && !m.material.userData.sala) viste(m.material, 'aire', { sala: S0, clave: 'yo' }); });
   const J = new Jugador(cam, scene, D, F, L, info.cols.filter(c => c.max[1] > .1), E); J.robots = []; J.robot = null; J.cambiarModo('historia', true); J.pos.set(...PROPIO.inicio.p); J.yaw = PROPIO.inicio.yaw; J.pitch = 0;
-  propio = PROPIO.crear({ previo, nave, THREE, scene, info, luz, salas, mov, gente: GE, J, E, G, SO, cam, F, alta, vestir: viste, gent, copias: G.copias, aviso: (t, d) => aviso(t, d) }); for (const o of propio.ocultarEspejo || []) espejo?.ocultar.push(o);
+  propio = PROPIO.crear({ previo, nave, THREE, scene, renderer, info, luz, salas, mov, gente: GE, J, E, G, SO, cam, F, alta, vestir: viste, gent, copias: G.copias, aviso: (t, d) => aviso(t, d) }); for (const o of propio.ocultarEspejo || []) espejo?.ocultar.push(o);
   if (espejo) { for (const n of PROPIO.sinEspejo || []) for (const q of G.copias[n] || []) espejo.ocultar.push(q); espejo.ocultar.push(...nave.children.filter(m => (PROPIO.sinEspejo || []).includes(m.userData.grupo)), J.rig); }
 
   // humo, fuego y explosiones: solo donde el lugar los pide. Sus dos luces entran antes de compilar, para que un golpe no dé un tirón
@@ -104,7 +106,7 @@ async function empezar() {
   const tam = () => { const pr = Math.min(devicePixelRatio, alta ? 1.5 : 1) * (+Q.get('escala') || (integrada ? .8 : 1)); renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); P.tam(innerWidth, innerHeight, pr); espejo?.tam(innerWidth * pr, innerHeight * pr); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', tam); tam();
 
   // ---- entrada, sonido y rótulos
-  let AM = null, tAv = 0; const aviso = (t, d = 3) => { $('#aviso').textContent = t; tAv = d; }, sonar = () => SO.iniciar({ sala: false }).then(() => { if (AM) return; AM = G.AM = crearAmbiente(SO.ctx(), SO.bus()); AM.lugar(NOMBRE === 'calle' && EST === 'c' ? 'calle_seca' : NOMBRE); propio.ambiente?.(AM); });
+  let AM = null, tAv = 0; const aviso = (t, d = 3) => { $('#aviso').textContent = t; tAv = d; }, sonar = () => SO.iniciar({ sala: false }).then(() => { if (AM) return; AM = G.AM = crearAmbiente(SO.ctx(), SO.bus()); AM.lugar(PROPIO.sonidoDe || (NOMBRE === 'calle' && EST === 'c' ? 'calle_seca' : NOMBRE)); propio.ambiente?.(AM); });
   addEventListener('keydown', e => { if (G.jugando && ['Tab', 'Space', 'ControlLeft'].includes(e.code)) e.preventDefault(); }); const C = v => Math.max(-180, Math.min(180, v)); addEventListener('mousemove', e => { if (document.pointerLockElement) J.raton(C(e.movementX), C(e.movementY)); }); addEventListener('mousedown', e => { if (document.pointerLockElement) E.boton(e.button, true); }); addEventListener('mouseup', e => E.boton(e.button, false)); addEventListener('contextmenu', e => e.preventDefault());
   const jugar = on => { G.jugando = on; document.body.classList.toggle('jugando', on); E.vaciar(); if (on) G.vista = null; }; G.jugar = jugar; document.addEventListener('pointerlockchange', () => jugar(!!document.pointerLockElement)); $('#entrar').onclick = async () => { sonar(); try { await renderer.domElement.requestPointerLock({ unadjustedMovement: true }); } catch { try { await renderer.domElement.requestPointerLock(); } catch { aviso('Vuelve a pulsar para capturar el ratón.'); } } }; const se = $('#sens'); se.value = guarda('sens', 1); J.sens = +se.value; se.oninput = () => { J.sens = +se.value; pon('sens', se.value); };
 
@@ -134,7 +136,7 @@ async function empezar() {
     renderer.info.reset(); if (espejo) { espejo.on = dir.set(0, 0, -1).applyQuaternion(cam.quaternion).y < .45; if (espejo.on) { enReflejo(true); espejo.pintar(renderer, scene, cam); enReflejo(false); } } P.co.render(dt);
   }; G.cuadro = cuadro;
   const bucle = () => { requestAnimationFrame(bucle); if (G.manual) return; const a = performance.now(), dt = Math.min(.05, (a - prev) / 1000); prev = a; cuadro(dt, G.jugando); n++; acc += dt; if (acc > .5) { G.fps = n / acc; if (!st.hidden) st.textContent = `${G.fps.toFixed(0)} fps · ${renderer.info.render.calls} llamadas · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M triángulos · ${calidad} · ${gpu.replace(/ANGLE \(|Direct3D.*$/g, '')}`; n = acc = 0; } };
-  $('#entrar').textContent = 'Encendiendo los tubos…'; await new Promise(r => setTimeout(r, 30)); for (let i = 0; i < 3; i++) { cuadro(1 / 60, i === 1); const px = new Uint8Array(4); gi.readPixels(0, 0, 1, 1, gi.RGBA, gi.UNSIGNED_BYTE, px); } if (H) { cam.updateMatrixWorld(); H.calentar(() => { P.co.render(1 / 60); const px = new Uint8Array(4); gi.readPixels(0, 0, 1, 1, gi.RGBA, gi.UNSIGNED_BYTE, px); }); PROPIO.humos(H, info); } ya('listo'); prev = performance.now();
+  await propio.alojados?.(); $('#entrar').textContent = 'Encendiendo los tubos…'; await new Promise(r => setTimeout(r, 30)); for (let i = 0; i < 3; i++) { cuadro(1 / 60, i === 1); const px = new Uint8Array(4); gi.readPixels(0, 0, 1, 1, gi.RGBA, gi.UNSIGNED_BYTE, px); } if (H) { cam.updateMatrixWorld(); H.calentar(() => { P.co.render(1 / 60); const px = new Uint8Array(4); gi.readPixels(0, 0, 1, 1, gi.RGBA, gi.UNSIGNED_BYTE, px); }); PROPIO.humos(H, info); } ya('listo'); prev = performance.now();
   if (Q.has('vista')) vista(Q.get('vista')); $('#entrar').disabled = false; $('#entrar').textContent = 'Entrar'; $('#barra').hidden = true; G.listo = true; bucle();
 }
 if (!PROPIO) { $('#entrar').textContent = 'No se ha podido cargar'; $('#gpu').textContent = 'No conozco ese lugar. Prueba con: ' + Object.keys(LUGARES).join(', '); } else empezar().catch(e => { console.error(e); $('#entrar').textContent = 'No se ha podido cargar'; $('#gpu').textContent = String(e?.message || e); });
