@@ -16,9 +16,10 @@ export function normal(p) {
 // el que se está usando: el último que ha cambiado algo; hasta entonces, el que mejor pinta tiene
 const reposo = new Map(), antes = new Map(); let elegido = null;
 const firma = p => p.buttons.map(b => b.pressed || b.value > .35 ? 1 : 0).join('') + '|' + p.axes.map(v => Math.round(v * 3)).join();
+let virtual = null; export const ponVirtual = g => { virtual = g; };      // el de la pantalla táctil, solo si no hay otro
 export function mandos() {
   const L = crudos(); for (const p of L) { const k = p.id + p.index, f = firma(p); if (!reposo.has(k)) reposo.set(k, [...p.axes]); const v = antes.get(k); if (v !== undefined && v !== f) elegido = k; antes.set(k, f); }
-  if (!L.length) return []; const p = L.find(q => q.id + q.index === elegido) || L.find(q => q.mapping === 'standard') || L.find(q => q.buttons.length > 10) || L[0]; return [normal(p)];
+  if (!L.length) return virtual ? [virtual] : []; const p = L.find(q => q.id + q.index === elegido) || L.find(q => q.mapping === 'standard') || L.find(q => q.buttons.length > 10) || L[0]; return [normal(p)];
 }
 export { crudos };
-if (navigator.getGamepads) try { Object.defineProperty(navigator, 'getGamepads', { value: mandos, configurable: true, writable: true }); } catch { /* no deja: queda el del navegador */ }
+try { Object.defineProperty(navigator, 'getGamepads', { value: mandos, configurable: true, writable: true }); } catch { /* no deja: queda el del navegador */ }

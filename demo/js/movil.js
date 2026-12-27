@@ -1,5 +1,5 @@
 // Teléfono con mando y horizontal, y lo del mando que vale también en PC. Lo importa partida.js, así que corre ANTES de que ninguna página cree su gráfica.
-import './mando.js';      // un solo mando y con los botones en su sitio
+import './mando.js'; import { tactil } from './tactil.js';      // un solo mando y con los botones en su sitio
 const ua = navigator.userAgent;
 export const MOVIL = /iPhone|iPad|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 export const hayMando = () => !!window.DEMO?.mando || [...(navigator.getGamepads?.() || [])].some(p => p?.connected && p.buttons.length > 7);
@@ -23,6 +23,8 @@ if (MOVIL) {
   try { localStorage.setItem('demo.calidad', 'media'); } catch { /* sin almacenamiento */ }
   let escala = 1; Object.defineProperty(window, 'devicePixelRatio', { get: () => escala, configurable: true });
   const pon = e => { escala = e; dispatchEvent(new Event('resize')); };
+  // ---- sin mando se juega con la pantalla
+  tactil();
   // ---- aquí no hay ratón que capturar
   Element.prototype.requestPointerLock = () => Promise.resolve(); document.exitPointerLock = () => {};
   // ---- ni zoom ni desplazamiento, y la muesca

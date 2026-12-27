@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const V3 = THREE.Vector3, C = THREE.MathUtils.clamp;
 export const titulo = 'La calle', texto = 'Aquí vivía gente. Todavía se nota de quién es cada cosa.', nota = '', principal = 'centro', suelo = 'suelo', estados = ['c'], lejos = 220;
-export const inicio = { p: [-15.6, 0, 1], yaw: -Math.PI / 2 }, menu = { de: [-16.9, 1.75, .6], a: [9, 1, 1.6], lente: 18.5 }, brillo = { strength: .05, radius: .5, threshold: 2.2 };
+export const inicio = { p: [-13.7, 0, 1], yaw: -Math.PI / 2 }, menu = { de: [-16.9, 1.75, .6], a: [9, 1, 1.6], lente: 18.5 }, brillo = { strength: .05, radius: .5, threshold: 2.2 };
 export const bruma = { densidad: .0075, color: [.95, .97, 1], luz: .75, largo: 57, techo: 12.7 };
 export const exposicion = .84;
 /** lo que todavía arde: el motor del coche volcado, sin llama ya, y algo grande al otro lado del monte */

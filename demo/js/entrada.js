@@ -6,6 +6,7 @@ const zona = (v, d = .15) => Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 -
 const BOTON = { usar: 0, esquivar: 1, recargar: 2, cambiar: 3, izq: 4, der: 5, apuntar: 6, disparar: 7, otro: 8, pausa: 9, correr: 10, agachar: 11, tirar: 12 };
 const TECLA = { usar: ['KeyE'], esquivar: ['Space'], recargar: ['KeyR'], cambiar: ['KeyQ'], izq: ['KeyF'], der: ['KeyV'], otro: ['KeyT'], tirar: ['KeyG'], correr: ['ShiftLeft'], agachar: ['KeyC', 'ControlLeft'] };
 export const ROTULO = {
+  tactil: { usar: 'Usar', izq: 'Izq.', der: 'Der.', izqArma: 'Puños', derArma: 'Puños', cambiar: 'Puños', esquivar: 'Esquivar', tirar: 'Lanzar' },
   teclado: { usar: 'E', izq: 'Clic izq.', der: 'Clic der.', izqArma: 'F', derArma: 'V', cambiar: 'Q', esquivar: 'Espacio', tirar: 'G' },
   ps: { usar: '✕', izq: 'L1', der: 'R1', izqArma: 'L1', derArma: 'R1', cambiar: '△', esquivar: '○', tirar: '↑' },
   xbox: { usar: 'A', izq: 'LB', der: 'RB', izqArma: 'LB', derArma: 'RB', cambiar: 'Y', esquivar: 'B', tirar: '↑' }
@@ -32,7 +33,7 @@ export class Entrada {
     const alt = this.alterna && !this.directo; if (alt) for (const n of ['correr', 'agachar']) { const on = h[n]; if (on && (!this.tecla[n] || otra[n])) this.conmutado[n] = !this.conmutado[n]; this.tecla[n] = on; h[n] = false; }
     if (g) {
       let toca = false; for (const [n, i] of Object.entries(BOTON)) { const b = g.buttons[i], on = !!b && (b.pressed || b.value > .35); if (on) { toca = true; if (this.directo || n !== 'correr' && n !== 'agachar') h[n] = true; } if (!this.directo && (n === 'correr' || n === 'agachar')) { if (on && !this.fijo[n]) this.conmutado[n] = !this.conmutado[n]; this.fijo[n] = on; } }
-      const a = g.axes, lx = zona(a[0]), ly = zona(a[1]), rx = zona(a[2] || 0, .1), ry = zona(a[3] || 0, .1); if (lx || ly || rx || ry) toca = true; if (lx || ly) { x = lx; y = -ly; } this.mirar.x = curva(rx) * 3.1; this.mirar.y = curva(ry) * 2.1 * this.sy; if (toca) this.tipo = /xbox|xinput|045e/i.test(g.id) ? 'xbox' : 'ps'; this.g = g;
+      const a = g.axes, lx = zona(a[0]), ly = zona(a[1]), rx = zona(a[2] || 0, .1), ry = zona(a[3] || 0, .1); if (lx || ly || rx || ry) toca = true; if (lx || ly) { x = lx; y = -ly; } this.mirar.x = curva(rx) * 3.1; this.mirar.y = curva(ry) * 2.1 * this.sy; if (toca) this.tipo = g.index === 9 ? 'tactil' : /xbox|xinput|045e/i.test(g.id) ? 'xbox' : 'ps'; this.g = g;
     }
     if ((g || alt) && !this.directo) { if (y < .4 && (!alt || this.yAntes >= .4)) this.conmutado.correr = false; if (this.conmutado.correr) { h.correr = true; this.conmutado.agachar = false; } if (this.conmutado.agachar) h.agachar = true; } this.yAntes = y;
     if (alt) { const on = !!h.apuntar; if (on && (!this.tecla.apuntar || otra.apuntar)) this.fijoMira = !this.fijoMira; else if (cuerpo) this.fijoMira = false; this.tecla.apuntar = on; h.apuntar = this.fijoMira; } else this.fijoMira = false; for (const n of this.quita) h[n] = false;
